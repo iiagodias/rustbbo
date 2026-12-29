@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2770 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 387 943 |
+| files | 6411 | 2784 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 392 901 |
 | largest file | | 1273 lines; 16 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) the terminal of Windows and what only the system knows about the process (memory, time and priority, on Windows and macOS) |
 
@@ -165,6 +165,7 @@ Phase C, interface
 - [x] navigator (rows mode, search, room info)
 - [x] navigator tiles, quick links, saved searches
 - [x] inventory furni tab: grouping, icons, preview (the reference RoomPreviewer mini room clipped to `furni_preview_widget`, floor items without walls, wall items with walls, wallpaper and floor surfaces), floor and wall placement; thumbnails pin their assets and are rebuilt after an asset eviction; furni descriptions follow `furni.descriptions.enabled` (FurnitureDataParser); text alignment follows `auto_size` only (`on_resize_align_*` positions the node) and empty auto-sized captions keep only the text gutter, matching the preview name spacing
+- [x] the furni of the previews of the shop, the Builders Club and the inventory are alive (`scene::live_furni`): they play their animations and change their state every 2.5 s, until a click on the preview of the shop changes it by hand
 - [x] me menu
 - [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use (through avatars with the click through setting, and through anybody in a game), drag to rotate the own avatar, look at users, system cursors
 - [x] catalog: index, tabs, tree, default 3x3 pages, room previewer, purchases, alerts

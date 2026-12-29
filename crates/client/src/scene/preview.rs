@@ -11,6 +11,7 @@ use crate::imaging::still::Outcome;
 use crate::host::Boot;
 use crate::modules::game_room::openings::{Openings, Sources, Window};
 use crate::modules::game_room::{PlaneCache, PlanePainter, RoomView};
+use crate::scene::live_furni::LiveFurni;
 use crate::scene::painter::Painter;
 use proto::messages::StuffValues;
 
@@ -19,7 +20,7 @@ const FREE_WALLS: i32 = -1;
 const FLOOR: &str = "110";
 const WALL: &str = "99999";
 const LANDSCAPE: &str = "1.1";
-const SCALE: u16 = 64;
+pub(super) const SCALE: u16 = 64;
 const OBJECT_ROOM: i32 = -1;
 const SPACES_ROOM: i32 = -2;
 const WINDOW_ITEM: i32 = 1;
@@ -62,6 +63,11 @@ pub struct PreviewStage<'a> {
     pub view: &'a RoomView,
     pub assets: &'a mut AssetStore,
     pub painter: &'a mut Painter,
+}
+
+struct Exhibit<'a> {
+    shown: BadgedSubject<'a>,
+    live: Option<&'a mut LiveFurni>,
 }
 
 struct RenderImages<'a> {
@@ -180,7 +186,19 @@ impl RoomPreview {
         subject: BadgedSubject,
         out: &mut Vec<Quad>,
     ) -> Outcome {
-        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(subject), out)
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(Exhibit { shown: subject, live: None }), out)
+    }
+
+    pub fn paint_live(
+        &mut self,
+        boot: &Boot,
+        assets: &mut AssetStore,
+        white: TexRect,
+        canvas: (i32, i32),
+        (shown, live): (BadgedSubject, &mut LiveFurni),
+        out: &mut Vec<Quad>,
+    ) -> Outcome {
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(Exhibit { shown, live: Some(live) }), out)
     }
 
     pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) -> Outcome {
@@ -196,7 +214,7 @@ impl RoomPreview {
         window: Option<Subject>,
         out: &mut Vec<Quad>,
     ) -> Outcome {
-        let subject = window.map(|subject| BadgedSubject { subject, badge: None });
+        let subject = window.map(|subject| Exhibit { shown: BadgedSubject { subject, badge: None }, live: None });
         self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, subject, out)
     }
 
@@ -240,7 +258,7 @@ impl RoomPreview {
         images: RenderImages,
         white: TexRect,
         canvas: (i32, i32),
-        subject: Option<BadgedSubject>,
+        subject: Option<Exhibit>,
         out: &mut Vec<Quad>,
     ) -> Outcome {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
@@ -253,10 +271,10 @@ impl RoomPreview {
         }
         let openings = through_window.then_some(&self.openings);
         PlanePainter { view: &self.view, openings, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
-        let furnished = subject.is_none_or(|badged| is_loaded(assets, badged.subject.look.class));
+        let furnished = subject.as_ref().is_none_or(|exhibit| is_loaded(assets, exhibit.shown.subject.look.class));
         let opened = !(through_window && self.openings.is_loading());
         let mut bounds = [-1, -1, 1, 1];
-        if let Some(BadgedSubject { subject, badge }) = subject {
+        if let Some(Exhibit { shown: BadgedSubject { subject, badge }, live }) = subject {
             let FurniLook { class, state, color } = subject.look;
             let spot = match subject.placement {
                 Placement::Floor => self.view.screen(FLOOR_SPOT),
@@ -267,14 +285,17 @@ impl RoomPreview {
                 && let Some(sheet) = content.loaded.sheet
             {
                 self.layers.clear();
-                self.visualizer.layers_with(
-                    content.kind,
-                    &content.loaded.library,
-                    SCALE,
-                    &FurniState { wrapping: Some(gift::wrapping(subject.extra)), ..FurniState::new(subject.direction, state, color) },
-                    StillExtras { values: subject.values, image: badge_size },
-                    &mut self.layers,
-                );
+                match &live {
+                    Some(live) => self.layers.extend_from_slice(live.layers()),
+                    None => self.visualizer.layers_with(
+                        content.kind,
+                        &content.loaded.library,
+                        SCALE,
+                        &FurniState { wrapping: Some(gift::wrapping(subject.extra)), ..FurniState::new(subject.direction, state, color) },
+                        StillExtras { values: subject.values, image: badge_size },
+                        &mut self.layers,
+                    ),
+                }
                 let at = [sx.round() as f32, sy.round() as f32];
                 let mut b = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
                 for l in &self.layers {
@@ -282,7 +303,7 @@ impl RoomPreview {
                     b = [b[0].min(x), b[1].min(y), b[2].max(x + l.frame.w as i32), b[3].max(y + l.frame.h as i32)];
                 }
                 if !self.layers.is_empty() {
-                    bounds = b;
+                    bounds = live.map_or(b, |live| live.frame(b, canvas));
                 }
                 self.painter.layers_with_image(sheet, badge, at, depth, &self.layers, None);
             }

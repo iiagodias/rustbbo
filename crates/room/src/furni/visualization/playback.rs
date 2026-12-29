@@ -12,6 +12,7 @@ const FIREWORKS_RIBBON_LAYER: usize = 2;
 
 impl FurniVisualization {
     pub(super) fn set_animation(&mut self, model: &FurniModel, id: i32) {
+        self.asked_animation = id;
         let Some(behaviour) = self.behaviour.as_mut() else { return };
         if !behaviour.is_animated() {
             return;
@@ -74,7 +75,7 @@ impl FurniVisualization {
                 let (packet, ribbon) = self.look.wrapping.unwrap_or((0, 0));
                 return if layer <= 1 { packet } else { ribbon };
             }
-            Behaviour::GiftWrappedFireworks if self.look.state <= DEFAULT_ANIMATION && layer <= FIREWORKS_RIBBON_LAYER => {
+            Behaviour::GiftWrappedFireworks if self.asked_animation <= DEFAULT_ANIMATION && layer <= FIREWORKS_RIBBON_LAYER => {
                 let (packet, ribbon) = gift::fireworks_wrapping(self.look.wrapping.unwrap_or_default());
                 return if layer < FIREWORKS_RIBBON_LAYER { packet } else { ribbon };
             }

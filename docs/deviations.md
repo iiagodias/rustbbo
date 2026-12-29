@@ -630,6 +630,13 @@ These windows open in the centre the first time instead of at a fixed place:
   asks too, wallpaper, floor and landscape are applied, and a refused purchase removes the ghost at once.
 - **Reference**: these cases can place something else, do nothing or leave the ghost.
 
+### A furni that does not fit in its preview
+
+- **Here**: when a state of the furni is larger than the preview of the shop or of the inventory, such as a gift that bursts, what
+  does not fit is cut and the furni stays in its place.
+- **Reference**: the whole preview is drawn at half its size (`RoomPreviewer.validatePreviewSize`).
+- **Code**: `scene::live_furni`.
+
 ### The avatar preview
 
 - **Here**: it is zoomed only at 1x and 2x, moving in whole pixels, follows a change of the own figure at once and goes

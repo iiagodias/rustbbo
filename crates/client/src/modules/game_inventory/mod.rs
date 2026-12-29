@@ -54,6 +54,7 @@ use crate::imaging::furni_image::FurniImages;
 use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::imaging::still::{Settled, StillImage};
 use crate::scene::placement::PlacementSession;
+use crate::scene::live_furni::LiveFurni;
 use crate::scene::preview::RoomPreview;
 use crate::windows::WindowPainter;
 
@@ -94,6 +95,7 @@ pub struct Inventory {
     furni_text: String,
     images: FurniImages,
     room: RoomPreview,
+    live: LiveFurni,
     icons: icons::ItemIcons,
     slots: Vec<IconSlot>,
     icons_settled: Option<(Print, Settled)>,

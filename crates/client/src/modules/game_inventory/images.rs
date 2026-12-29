@@ -9,7 +9,7 @@ use crate::imaging::badge_display::shown_badge;
 use crate::imaging::furni_image::{FurniLook, item_class_name};
 use crate::imaging::group_badge;
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
-use crate::imaging::still::{Outcome, Settled, subject};
+use crate::imaging::still::{self, Outcome, Settled, subject};
 use crate::scene::preview::{BadgedSubject, Placement as PreviewPlacement, Subject};
 
 const PREVIEW_PHOTO: i32 = 0;
@@ -101,6 +101,7 @@ impl Inventory {
         let rect = self.view.as_ref()?.window.rect_of(PREVIEW_SLOT)?;
         let group = self.groups.get(self.selected)?;
         let item = group.first();
+        let now = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let special = matches!(group.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE);
         let guild = self.slots.get(self.selected).map(|slot| &*slot.key.guild().badge);
@@ -111,7 +112,9 @@ impl Inventory {
         let surfaces = special.then(|| room.unwrap_or((DEFAULT_SURFACE, DEFAULT_SURFACE)));
         let values = (!wall).then_some(&item.data.values);
         let subject = subject(((class, wall, group.category, extra), (&item.data.state, values, badge), (surfaces, rect.w, rect.h)));
-        if self.preview.shows(subject, &state.assets) {
+        let furni = still::subject((class, wall, extra, &item.data.state, values));
+        let is_moving = !special && self.live.moves(&mut state.assets, &boot.gamedata, now);
+        if self.preview.shows(subject, &state.assets) && !is_moving {
             return Some(());
         }
         self.room.set_walls_hidden(!wall && !special);
@@ -129,7 +132,10 @@ impl Inventory {
             let placement = if wall { PreviewPlacement::Wall } else { PreviewPlacement::Floor };
             let look = FurniLook { class, state: item.data.state.parse().unwrap_or(0), color: color_index(class) };
             let shown = Subject { look, values, direction: PREVIEW_DIRECTION, placement, extra };
-            self.room.paint_badged(boot, &mut state.assets, white, canvas, BadgedSubject { subject: shown, badge }, quads)
+            let shown = BadgedSubject { subject: shown, badge };
+            self.live.show(furni, &shown, now);
+            self.live.moves(&mut state.assets, &boot.gamedata, now);
+            self.room.paint_live(boot, &mut state.assets, white, canvas, (shown, &mut self.live), quads)
         };
         self.preview.finish(subject, outcome, &state.assets);
         Some(())

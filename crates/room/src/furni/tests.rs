@@ -326,6 +326,31 @@ fn wrapped_presents_show_their_box_and_ribbon_until_they_burst() {
     assert!(!settled.contains(&"gift_64_e_0_1".to_string()), "{settled:?}");
 }
 
+#[test]
+fn a_present_whose_states_go_round_is_wrapped_again_and_bursts_again() {
+    let names = ["gift_64_a_0_3", "gift_64_b_0_3", "gift_64_c_0_7", "gift_64_d_0_0", "gift_64_a_0_10", "gift_64_b_0_0", "gift_64_c_0_0", "gift_64_e_0_1"];
+    let lib = library(PRESENT, &names);
+    let mut vis = FurniVisualization::new(FurniState::new(0, 0, 0), 5);
+    vis.set_wrapping(Some(super::gift::wrapping(3007)));
+    vis.receive(0, StuffValues::Legacy);
+    vis.update("gift", &lib, 64, 0.0);
+    let mut step = 0;
+    let mut round = |state: i32| {
+        vis.receive(state, StuffValues::Legacy);
+        vis.show_state(state);
+        let seen = (0..60).map(|_| {
+            step += 1;
+            vis.update("gift", &lib, 64, f64::from(step) * 41.0);
+            drawn(&vis, &lib).into_iter().map(|(name, ..)| name).collect::<Vec<_>>()
+        });
+        let seen: Vec<Vec<String>> = seen.collect();
+        (seen.iter().any(|names| names.iter().any(|name| name == "gift_64_e_0_1")), seen.last().cloned().unwrap_or_default())
+    };
+    assert!(round(1).0);
+    assert_eq!(round(2), (false, names[..4].iter().map(ToString::to_string).collect()));
+    assert!(round(3).0, "it opens every other time");
+}
+
 const MANNEQUIN: &str = r#"{"logicType":"furniture_mannequin","visualizationType":"furniture_mannequin","visualizations":[{"size":64,"layerCount":2,"angle":45,
     "layers":{"1":{"tag":"avatar_image","x":7,"y":9,"z":100}},"directions":{"2":{},"4":{}}}]}"#;
 

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use assets::image::{Rgba, averaged, decode_png_premultiplied};
+use assets::image::{Rgba, averaged, decode_png_premultiplied, enlarged};
 use plugin_host::{Package, png_size};
 use render::TexRect;
 
@@ -13,7 +13,7 @@ const LONGEST_BADGE: usize = 100;
 pub const OWNER_SIDE: u32 = 20;
 const SEEN: u8 = 100;
 const LEAST_SEEN: usize = 8;
-const BAR_SIDE: u32 = 36;
+pub const ICON_SIDE: u32 = 40;
 
 #[derive(Debug)]
 struct Known {
@@ -53,6 +53,11 @@ pub fn load(assets: &mut AssetStore, package: &Package, file: &str) -> Option<St
     Some(key)
 }
 
+pub fn grown(image: &Rgba, side: u32) -> Option<Rgba> {
+    let largest = image.width.max(image.height);
+    (image.width > 0 && image.height > 0 && largest <= side).then(|| enlarged(image, side / largest))
+}
+
 fn small_icon(package: &Package, side: u32) -> Option<Rgba> {
     let png = package.image(package.about.icon.as_deref()?)?;
     size_of(png)?;
@@ -70,9 +75,13 @@ fn owner_key(plugin: &str) -> String {
     format!("plugin_owner/{plugin}")
 }
 
-fn shrunk(assets: &mut AssetStore, package: &Package, key: &str, side: u32) -> Option<TexRect> {
+fn bar_icon(package: &Package) -> Option<Rgba> {
+    small_icon(package, ICON_SIDE).and_then(|image| grown(&image, ICON_SIDE))
+}
+
+fn held(assets: &mut AssetStore, key: &str, icon: impl FnOnce() -> Option<Rgba>) -> Option<TexRect> {
     if !assets.contains(key) {
-        assets.adopt(key, Decoded::Image(small_icon(package, side)?));
+        assets.adopt(key, Decoded::Image(icon()?));
     }
     assets.peek_image(key)
 }
@@ -113,7 +122,7 @@ impl Images {
     }
 
     pub fn owner(&self, assets: &mut AssetStore, package: &Package) -> Option<TexRect> {
-        shrunk(assets, package, self.owner.as_deref()?, OWNER_SIDE)
+        held(assets, self.owner.as_deref()?, || small_icon(package, OWNER_SIDE))
     }
 
     pub fn bar_key(&self) -> &str {
@@ -122,7 +131,7 @@ impl Images {
 
     pub fn keep_in_bar(&self, assets: &mut AssetStore, package: &Package) {
         if let Some(key) = &self.bar {
-            shrunk(assets, package, key, BAR_SIDE);
+            held(assets, key, || bar_icon(package));
         }
     }
 
@@ -135,10 +144,14 @@ impl Images {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
     use super::*;
 
+    static FOLDERS: AtomicU32 = AtomicU32::new(0);
+
     fn package(images: &[(&str, Vec<u8>)]) -> Package {
-        let folder = std::env::temp_dir().join(format!("plugin-images-{}-{}", std::process::id(), images.len()));
+        let folder = std::env::temp_dir().join(format!("plugin-images-{}-{}", std::process::id(), FOLDERS.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir_all(folder.join("images")).expect("a folder");
         std::fs::write(folder.join("plugin.json"), r#"{"id":"night-light","version":"1.0.0","name":{"en":"Night light"}}"#)
             .expect("a file");
@@ -184,18 +197,34 @@ mod tests {
         assert_eq!((size_of(&png[..20]), size_of(&header(0, 0))), (None, None));
     }
 
+    fn with_icon(side: u32, alpha: u8) -> Package {
+        let mut png = Vec::new();
+        let mut encoder = png::Encoder::new(&mut png, side, side);
+        encoder.set_color(png::ColorType::Rgba);
+        let pixels = [90, 90, 90, alpha].repeat((side * side) as usize);
+        encoder.write_header().and_then(|mut writer| writer.write_image_data(&pixels)).expect("a picture");
+        let mut package = package(&[("icon.png", png)]);
+        package.about.icon = Some("icon.png".into());
+        package
+    }
+
+    #[test]
+    fn the_icon_in_the_bar_is_as_large_as_in_the_shop() {
+        let sides = [16, 20, 36, 40, 80].map(|side| bar_icon(&with_icon(side, 255)).map(|image| (image.width, image.height)));
+        assert_eq!(sides, [32, 40, 36, 40, 40].map(|side| Some((side, side))));
+    }
+
+    #[test]
+    fn small_icons_grow_by_whole_times_and_large_ones_are_left_out() {
+        let image = |width: u32, height: u32| Rgba { width, height, pixels: vec![9; (width * height * 4) as usize] };
+        let size = |width, height| grown(&image(width, height), ICON_SIDE).map(|image| (image.width, image.height));
+        assert_eq!((size(16, 2), size(40, 1)), (Some((32, 4)), Some((40, 1))));
+        assert_eq!((size(41, 1), size(0, 0)), (None, None));
+    }
+
     #[test]
     fn an_icon_that_cannot_be_seen_does_not_say_whose_a_window_is() {
-        let icon = |side: u32, alpha: u8| {
-            let mut png = Vec::new();
-            let mut encoder = png::Encoder::new(&mut png, side, side);
-            encoder.set_color(png::ColorType::Rgba);
-            let pixels = [90, 90, 90, alpha].repeat((side * side) as usize);
-            encoder.write_header().and_then(|mut writer| writer.write_image_data(&pixels)).expect("a picture");
-            let mut package = package(&[("icon.png", png)]);
-            package.about.icon = Some("icon.png".into());
-            small_icon(&package, OWNER_SIDE).map(|image| (image.width, image.height))
-        };
+        let icon = |side: u32, alpha: u8| small_icon(&with_icon(side, alpha), OWNER_SIDE).map(|image| (image.width, image.height));
         assert_eq!((icon(16, 255), icon(32, 255), icon(40, 255)), (Some((16, 16)), Some((16, 16)), Some((20, 20))));
         assert_eq!(icon(32, 20), None);
     }

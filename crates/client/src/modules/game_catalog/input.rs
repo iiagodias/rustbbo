@@ -11,7 +11,7 @@ use super::pictures::{Picture, Pictures, Stance};
 use super::product::{WALL, alert, catalogue_url, furni_of, main_product, offer_name};
 use super::product_images::product_image;
 use super::shop_drag::Grabbed;
-use super::view::{Click, classify};
+use super::view::{Click, Preview, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
 use super::club::Request;
 use super::mode::CatalogType;
@@ -273,6 +273,8 @@ impl Catalog {
             ctx.emit(Event::ClientLink(link));
             return;
         }
+        let is_on_furni =
+            self.preview == Some(Preview::Item) && view.window.rect_of(CANVAS_HOLDER).is_some_and(|canvas| canvas.contains(x, y));
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.visible = false,
             Some(Click::Tab(i)) => {
@@ -324,6 +326,7 @@ impl Catalog {
             Some(Click::TryBuilder) => self.try_builder(ctx),
             Some(Click::BuilderBuy(i)) => self.builder_buy(ctx, i),
             Some(Click::Subscription(click)) => Self::click_subscription(ctx, click),
+            None if is_on_furni => self.live.change_state(),
             Some(Click::Buy | Click::Gift | Click::Listen | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }

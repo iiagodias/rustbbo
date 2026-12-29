@@ -121,7 +121,9 @@ impl BottomBar {
             item.visible = true;
             item.tags = ALWAYS.map(Into::into).into();
             item.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), addition.tip.as_str().into());
+            let (width, height) = (item.rect.w, item.rect.h);
             if let Some(picture) = item.children.first_mut() {
+                picture.rect = Rect::new(0, 0, width, height);
                 picture.name = format!("picture_{}", addition.id).into();
                 picture.set_image(addition.image.as_str());
             }

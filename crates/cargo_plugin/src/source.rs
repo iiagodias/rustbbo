@@ -44,6 +44,7 @@ const TOLD: [(&str, &[&str]); 4] = [
 const PLACES: [&str; 8] = ["ask", "confirm", "label", "menu", "panel", "tab", "toolbar", "window"];
 const TOOLBAR: &str = "toolbar";
 const COMMAND: &str = "command";
+const ICON: &str = "icon";
 const WEB: &str = "Web";
 const ASKED: [&str; 3] = ["ask", "send", "send_json"];
 const REQUEST: &str = "Request";
@@ -213,7 +214,9 @@ impl Reader<'_> {
                 }
             }
             if PLACES.contains(&name.as_str()) {
-                let mut texts = self.values(&arguments);
+                let is_icon = |argument: &&[TokenTree]| name_of(argument.first()).as_deref() == Some(ICON) && is_mark(argument.get(1), '=');
+                let told = arguments.split(|token| is_mark(Some(token), ',')).filter(|argument| !is_icon(argument));
+                let mut texts = self.values(&told.flatten().cloned().collect::<Vec<_>>());
                 if name == TOOLBAR && !texts.is_empty() {
                     texts.remove(0);
                 }
@@ -404,6 +407,7 @@ mod tests {
             }
 
             #[toolbar("icon.png", "Clock")]
+            #[menu(Menu::Friend, "Tell the time", icon = "hand.png")]
             #[window("The clock", width = 300)]
             fn panel(&mut self, ui: &mut Ui) {
                 ui.group("Time", |ui| {
@@ -433,6 +437,7 @@ mod tests {
             "minutes left",
             "{} minutes {left}",
             "Clock",
+            "Tell the time",
             "The clock",
             "Time",
             "Running",

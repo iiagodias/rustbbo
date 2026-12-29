@@ -136,7 +136,11 @@ impl FurniVisualization {
             self.set_animation(model, self.state);
         }
         if let Some(index) = self.shown_state.filter(|_| self.pretended_state.is_none()) {
-            self.set_animation(model, state_animation(size_data(model, self.animation_scale), index));
+            let id = state_animation(size_data(model, self.animation_scale), index);
+            self.set_animation(model, id);
+            if self.seen_shown.replace(index) != Some(index) {
+                self.particles.start(model, id);
+            }
         }
         if self.behaviour.is_some_and(|b| b.has_particles()) {
             self.particles.select(model, scale);

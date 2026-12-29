@@ -1,4 +1,4 @@
-1.5.1 1 10
+1.6.0 1 11
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -28,10 +28,15 @@ Asked AvatarCall[6] WalkAhead { index: i32, way: [Tile] }
 Asked BanTime[0] Hour
 Asked BanTime[1] Day
 Asked BanTime[2] Forever
+Asked BarTab[0] Friend { id: i32, paint: TabPaint }
+Asked BarTab[1] Rest { paint: TabPaint }
+Asked BarTab[2] Own { tab: OwnTab, paint: TabPaint }
 Asked Belongings[0] Furni
 Asked Belongings[1] Badges
 Asked Belongings[2] Bots
 Asked Belongings[3] Pets
+Asked Body[0] Json(text)
+Asked Body[1] Text(text)
 Asked Bubble[0] Normal
 Asked Bubble[10] Skeleton
 Asked Bubble[11] SkyBlue
@@ -159,6 +164,7 @@ Asked Call[37] Wired(WiredCall)
 Asked Call[38] Client(ClientCall)
 Asked Call[39] FloorEditor(FloorEditorCall)
 Asked Call[3] Clipboard(ClipboardCall)
+Asked Call[40] FriendBar(FriendBarCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
 Asked Call[6] Console(ConsoleCall)
@@ -306,6 +312,8 @@ Asked EventKind[121] TextShown
 Asked EventKind[122] MessageShown
 Asked EventKind[123] WordsClicked
 Asked EventKind[124] FloorPlan
+Asked EventKind[125] WebReply
+Asked EventKind[126] FriendBarClicked
 Asked EventKind[12] RightClick
 Asked EventKind[13] Hover
 Asked EventKind[14] KeyPressed
@@ -417,6 +425,7 @@ Asked FloorEditorCall[2] Taken {  }
 Asked FloorEditorCall[3] CanSave {  }
 Asked FloorEditorCall[4] Save {  }
 Asked FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
+Asked FriendBarCall[0] SetTabs { tabs: [BarTab] }
 Asked FriendsCall[0] All {  }
 Asked FriendsCall[10] OpenChat { id: i32 }
 Asked FriendsCall[11] Send { id: i32, text: text }
@@ -486,6 +495,9 @@ Asked HotelCall[6] Translate { text: text }
 Asked HotelCall[7] Text { key: text }
 Asked HotelCall[8] ExternalVariable { name: text }
 Asked HotelCall[9] SetExternalVariable { name: text, value: text }
+Asked Icon[0] Image(Image)
+Asked Icon[1] Furni(text)
+Asked Icon[2] Badge(text)
 Asked Image(text)
 Asked Incoming[0] AcceptFriendResult
 Asked Incoming[100] ConcurrentUsersGoalProgress
@@ -1241,6 +1253,9 @@ Asked Kind[2] Separator
 Asked Kind[30] Frame(Color)
 Asked Kind[31] Key(Shortcut)
 Asked Kind[32] Fade(u32)
+Asked Kind[33] ListFromBottom { height: u32, rows: [Widget] }
+Asked Kind[34] Face { figure: text }
+Asked Kind[35] ItalicText { text: text, look: TextLook }
 Asked Kind[3] Space(u32)
 Asked Kind[4] Button { label: text, question: text }
 Asked Kind[5] Link(text)
@@ -1306,6 +1321,11 @@ Asked Menu[2] Bot
 Asked Menu[3] Pet
 Asked Menu[4] Furni
 Asked Menu[5] Friend
+Asked Method[0] GET
+Asked Method[1] POST
+Asked Method[2] PUT
+Asked Method[3] PATCH
+Asked Method[4] DELETE
 Asked Missing[0] Word
 Asked Missing[1] Other { word: text, wanted: Asks }
 Asked Modifier[0] Ctrl
@@ -1960,10 +1980,11 @@ Asked Output[6] View([Widget])
 Asked Output[7] Offer(Offer)
 Asked Output[8] Overlay([Mark])
 Asked Output[9] Saved(text)
+Asked OwnTab { id: u32, name: text, tip: text, icon: ?Icon, number: ?u32, held: [i32], holds_the_rest: bool }
 Asked Packed { kind: EventKind, message: bytes }
 Asked PacketName[0] In(u16)
 Asked PacketName[1] Out(u16)
-Asked PacketsCall[0] Send { name: u16, body: [u8] }
+Asked PacketsCall[0] Send { name: u16, body: bytes }
 Asked PacketsCall[1] Block { name: PacketName }
 Asked PacketsCall[2] Unblock { name: PacketName }
 Asked Page[0] Settings
@@ -2062,6 +2083,7 @@ Asked PetsCall[1] Scratch { id: i32 }
 Asked PetsCall[2] AskOrders { id: i32 }
 Asked PetsCall[3] Order { id: i32, order: PetOrder }
 Asked Place[0] Key(Shortcut)
+Asked Place[10] MenuIcon { at: Menu, icon: Image, label: text }
 Asked Place[1] Command(text)
 Asked Place[2] Menu { at: Menu, label: text }
 Asked Place[3] Toolbar { icon: Image, tip: text }
@@ -2091,6 +2113,7 @@ Asked RandomCall[0] Bits {  }
 Asked Relationship[0] Heart
 Asked Relationship[1] Smile
 Asked Relationship[2] Skull
+Asked Request { method: Method, address: text, query: [(text, text)], headers: [(text, text)], body: ?Body, tag: text }
 Asked RoomCall[0] Info {  }
 Asked RoomCall[10] Pets {  }
 Asked RoomCall[11] CanLike {  }
@@ -2226,10 +2249,11 @@ Asked Speaker[0] User
 Asked Speaker[1] Pet
 Asked Speaker[2] Bot
 Asked StorageCall[0] ReadBytes { name: text }
-Asked StorageCall[1] WriteBytes { name: text, bytes: [u8] }
+Asked StorageCall[1] WriteBytes { name: text, bytes: bytes }
 Asked StorageCall[2] Delete { name: text }
 Asked StorageCall[3] Names {  }
 Asked TabHead { title: text, icon: ?Image, tip: text }
+Asked TabPaint { color: ?Color, frame: ?Color }
 Asked TextLook { color: ?Color, is_bold: bool, is_small: bool }
 Asked ThemeCall[0] WindowColor { color: ?Color }
 Asked ThemeCall[1] WindowOpacity { percent: u8 }
@@ -2292,6 +2316,7 @@ Asked Vote[1] Like
 Asked WebCall[0] Ask { address: text }
 Asked WebCall[1] SendJson { address: text, json: text }
 Asked WebCall[2] Open { address: text }
+Asked WebCall[3] Request { request: Request }
 Asked WhoCan[0] Owner
 Asked WhoCan[1] WithRights
 Asked WhoCan[2] Everybody
@@ -2366,7 +2391,7 @@ Heard AchievementUnlocked { name: text, badge: text, level: i32, points: i32 }
 Heard Achievements { all: [Achievement] }
 Heard AlertSource[0] Hotel
 Heard AlertSource[1] MessageOfTheDay
-Heard Answer[0] Fine([u8])
+Heard Answer[0] Fine(bytes)
 Heard Answer[1] Refused(u16)
 Heard Answer[2] Failed(text)
 Heard Answered { question: text, is_yes: bool, text: text }
@@ -2538,6 +2563,7 @@ Heard FoundList { code: text, title: text, rooms: [FoundRoom] }
 Heard FoundRoom { id: i32, name: text, description: text, owner: text, users: i32, most_users: i32, score: i32, tags: [text], door: Door, group: ?text }
 Heard FoundRooms { list: RoomList, look_in: LookIn, words: text, lists: [FoundList] }
 Heard Friend { id: i32, name: text, motto: text, look: Look, is_online: bool, can_be_followed: bool, relationship: ?Relationship }
+Heard FriendBarClick { tab: u32 }
 Heard FriendRequest { id: i32, name: text }
 Heard Furni { id: FurniId, class: FurniClass, owner: text, owner_id: i32, tile: ?Tile, height: f32, direction: Direction, state: i32 }
 Heard FurniAdded { furni: Furni }
@@ -2697,8 +2723,8 @@ Heard OwnedBadge { code: text, name: text, description: text, owners: ?i32, is_w
 Heard OwnedBot { id: i32, name: text, motto: text, figure: text }
 Heard OwnedFurni { id: i32, class: FurniClass, can_be_traded: bool, can_be_sold: bool, can_be_recycled: bool, expires_in: ?Duration }
 Heard OwnedPet { id: i32, name: text, level: i32, kind: text }
-Heard PacketIn { name: u16, body: [u8], cancelled: bool }
-Heard PacketOut { name: u16, body: [u8], cancelled: bool }
+Heard PacketIn { name: u16, body: bytes, cancelled: bool }
+Heard PacketOut { name: u16, body: bytes, cancelled: bool }
 Heard Page[0] Settings
 Heard Page[10] RewardTrack
 Heard Page[11] Leaderboards
@@ -2957,6 +2983,7 @@ Heard Walk { tile: Tile, cancelled: bool }
 Heard Wardrobe { looks: [SavedLook] }
 Heard Wear { look: Look, cancelled: bool }
 Heard WebPage { address: text, answer: Answer }
+Heard WebReply { address: text, tag: text, status: u16, body: bytes, headers: [(text, text)], failure: ?text }
 Heard WhoCan[0] Owner
 Heard WhoCan[1] WithRights
 Heard WhoCan[2] Everybody
@@ -3002,6 +3029,7 @@ Heard enter_room -> EnterRoom
 Heard floor_plan -> FloorPlanChange
 Heard forum_opened -> ForumOpened
 Heard found_rooms -> FoundRooms
+Heard friend_bar_clicked -> FriendBarClick
 Heard friend_offline -> Friend
 Heard friend_online -> Friend
 Heard friend_request -> FriendRequest
@@ -3101,6 +3129,7 @@ Heard walk -> Walk
 Heard wardrobe -> Wardrobe
 Heard wear -> Wear
 Heard web_page -> WebPage
+Heard web_reply -> WebReply
 Heard wired_click -> WiredClick
 Heard wired_value -> WiredValueChange
 Heard wired_values -> WiredValues
@@ -3329,6 +3358,8 @@ Told EventKind[121] TextShown
 Told EventKind[122] MessageShown
 Told EventKind[123] WordsClicked
 Told EventKind[124] FloorPlan
+Told EventKind[125] WebReply
+Told EventKind[126] FriendBarClicked
 Told EventKind[12] RightClick
 Told EventKind[13] Hover
 Told EventKind[14] KeyPressed
@@ -3433,6 +3464,7 @@ Told FloorEditor.set_plan -> ()
 Told FloorEditor.taken -> [Tile]
 Told FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
 Told Friend { id: i32, name: text, motto: text, look: Look, is_online: bool, can_be_followed: bool, relationship: ?Relationship }
+Told FriendBar.set_tabs -> ()
 Told FriendRequest { id: i32, name: text }
 Told Friends.accept -> ()
 Told Friends.all -> [Friend]
@@ -3728,7 +3760,7 @@ Told Sounds.volume -> u32
 Told Spot { tile: Tile, height: f32, direction: Direction, pose: Pose }
 Told Storage.delete -> ()
 Told Storage.names -> [text]
-Told Storage.read_bytes -> ?[u8]
+Told Storage.read_bytes -> ?bytes
 Told Storage.write_bytes -> bool
 Told Target[0] Nothing
 Told Target[1] Tile(Tile)
@@ -3780,6 +3812,7 @@ Told Voice[1] Shout
 Told Voice[2] Whisper
 Told Web.ask -> ()
 Told Web.open -> ()
+Told Web.request -> ()
 Told Web.send_json -> ()
 Told Weekday[0] Monday
 Told Weekday[1] Tuesday

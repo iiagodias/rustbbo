@@ -78,6 +78,21 @@ pub fn averaged(src: &Rgba, times: u32) -> Rgba {
     Rgba { width, height, pixels }
 }
 
+pub fn enlarged(src: &Rgba, times: u32) -> Rgba {
+    let times = times.max(1);
+    let repeats = times as usize;
+    let mut pixels = Vec::with_capacity(src.pixels.len() * repeats * repeats);
+    for line in src.pixels.chunks_exact((src.width as usize * 4).max(1)) {
+        let start = pixels.len();
+        pixels.extend(line.as_chunks::<4>().0.iter().flat_map(|pixel| std::iter::repeat_n(*pixel, repeats)).flatten());
+        let end = pixels.len();
+        for _ in 1..repeats {
+            pixels.extend_from_within(start..end);
+        }
+    }
+    Rgba { width: src.width * times, height: src.height * times, pixels }
+}
+
 pub fn decode_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
     match bytes {
         _ if bytes.starts_with(GIF_SIGNATURE) => decode_gif_premultiplied(bytes),
@@ -166,6 +181,15 @@ mod tests {
         assert_eq!(averaged(&image, 2), Rgba { width: 1, height: 1, pixels: vec![15, 0, 0, 255] });
         assert_eq!(averaged(&image, 1), image);
         assert!(averaged(&image, 3).pixels.is_empty());
+    }
+
+    #[test]
+    fn a_larger_picture_repeats_each_pixel() {
+        let image = |width, height, reds: &[u8]| Rgba { width, height, pixels: reds.iter().flat_map(|&red| [red, 0, 0, 255]).collect() };
+        let small = image(2, 2, &[1, 2, 3, 4]);
+        assert_eq!(enlarged(&small, 2), image(4, 4, &[1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 3, 3, 4, 4]));
+        assert_eq!(enlarged(&small, 1), small);
+        assert!(enlarged(&image(0, 0, &[]), 2).pixels.is_empty());
     }
 
     #[test]

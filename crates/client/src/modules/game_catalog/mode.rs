@@ -14,6 +14,7 @@ use super::warehouse::Sought;
 use super::widgets::PageWidgets;
 use super::{Catalog, DEEP_HIERARCHY};
 use crate::host::{Ctx, Placement};
+use crate::scene::live_furni::LiveFurni;
 
 const NORMAL: &str = "NORMAL";
 const BUILDER: &str = "BUILDERS_CLUB";
@@ -82,6 +83,7 @@ pub(super) struct Pane {
     shelf: Shelf,
     drawings: Drawings,
     preview: Option<Preview>,
+    live: LiveFurni,
     widgets: PageWidgets,
     visible: bool,
 }
@@ -134,6 +136,7 @@ impl Catalog {
         std::mem::swap(&mut self.selected, &mut p.selected);
         std::mem::swap(&mut self.extra, &mut p.extra);
         std::mem::swap(&mut self.direction, &mut p.direction);
+        std::mem::swap(&mut self.live, &mut p.live);
         std::mem::swap(&mut self.rotatable, &mut p.rotatable);
         std::mem::swap(&mut self.dirty, &mut p.dirty);
         std::mem::swap(&mut self.quantity, &mut p.quantity);

@@ -67,6 +67,7 @@ use self::view::{CatalogView, Preview};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::furni_image::FurniImages;
 use crate::imaging::still::StillImage;
+use crate::scene::live_furni::LiveFurni;
 use crate::scene::preview::RoomPreview;
 
 const NAME: &str = "game_catalog";
@@ -112,6 +113,7 @@ pub struct Catalog {
     drawings: Drawings,
     preview: Option<Preview>,
     room: RoomPreview,
+    live: LiveFurni,
     fitting_room: avatar_preview::FittingRoom,
     canvas: StillImage,
     direction: i32,

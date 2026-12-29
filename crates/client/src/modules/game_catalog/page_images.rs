@@ -6,7 +6,7 @@ use super::view::{Preview, TEASER};
 use super::{Catalog, FLOOR_PATTERN, LANDSCAPE, PREVIEW_DIRECTION, WALLPAPER, spaces};
 use crate::host::{Boot, Ctx};
 use crate::imaging::furni_image::{FurniLook, Posed, is_loaded, item_class_name};
-use crate::imaging::still::{Outcome, subject};
+use crate::imaging::still::{self, Outcome, subject};
 use crate::scene::preview::{BadgedSubject, LandscapeImages, Placement, RoomPreview, Subject};
 
 const TROPHY_DIRECTION: i32 = 2;
@@ -103,7 +103,9 @@ impl Catalog {
             (values, badge, self.direction, self.rotatable),
             (rect.w, rect.h),
         ));
-        if self.canvas.shows(subject, &ctx.state.assets) {
+        let (furni, now) = (still::subject((wall, product.class_id, &product.extra, values)), ctx.time() * 1000.0);
+        let is_moving = self.live.moves(&mut ctx.state.assets, gamedata, now);
+        if self.canvas.shows(subject, &ctx.state.assets) && !is_moving {
             return Some(());
         }
         let class = item_class_name(&gamedata.furnidata, wall, product.class_id, &product.extra)?;
@@ -113,7 +115,9 @@ impl Catalog {
         let shown = BadgedSubject { subject: shown, badge };
         let white = ctx.state.screen.white;
         let assets = &mut ctx.state.assets;
-        let outcome = self.room.paint_badged(boot, assets, white, (rect.w, rect.h), shown, self.canvas.begin());
+        self.live.show(furni, &shown, now);
+        self.live.moves(assets, gamedata, now);
+        let outcome = self.room.paint_live(boot, assets, white, (rect.w, rect.h), (shown, &mut self.live), self.canvas.begin());
         self.canvas.finish(subject, outcome, assets);
         if self.rotatable.is_none() && placement == Placement::Floor {
             let allowed = RoomPreview::allowed_directions(assets, gamedata, &class);

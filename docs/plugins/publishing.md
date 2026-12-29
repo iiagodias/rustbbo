@@ -90,7 +90,8 @@ A person reads the code. They look at six things:
   [`automation`](asking.md#in-the-name-of-the-player), with a reason that says what it repeats and how it is stopped.
 - It does not get things for free.
 - It is yours, and so are its pictures, or you may share them and say where they come from.
-- It can be read: few dependencies, and no `build.rs`, which is a program that would run in our computer while yours is built.
+- It can be read: the code in English, with the names, the comments and the files, few dependencies, and no `build.rs`, which is a
+  program that would run in our computer while yours is built. The texts of the player can be in any language, in `texts/`.
 
 Once it is accepted it is built from that code, never from a file you send. The list is signed, and the client only
 installs what matches it.

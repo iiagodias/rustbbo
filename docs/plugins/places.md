@@ -122,7 +122,8 @@ fn hello(&mut self) {
 The picture is a file of `images/`. The text is shown while the pointer is over it.
 
 The player decides whether it is there: each plugin has a switch for it in its page, on for one with `#[toolbar(…)]`. One without it
-can be put there too, and then its icon opens its window, or its settings. There is no need for a setting of yours.
+can be put there too: the icon of its `Cargo.toml` is shown there, as large as in the shop, and opens its window, or its settings.
+There is no need for a setting of yours.
 
 `active = …` lights the icon while something is on:
 
