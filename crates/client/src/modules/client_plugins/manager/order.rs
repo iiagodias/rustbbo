@@ -12,6 +12,7 @@ use crate::modules::client_plugins::running::Running;
 pub enum Order {
     TurnOn(String),
     TurnOff(String),
+    MoveToBar(String),
     Accept {
         id: String,
         wants: Wants,

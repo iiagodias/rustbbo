@@ -4,6 +4,7 @@ use assets::image::{Rgba, averaged, decode_png_premultiplied};
 use plugin_host::{Package, png_size};
 use render::TexRect;
 
+use crate::additions::PLUGINS_ICON;
 use crate::engine::assets::{AssetStore, Decoded};
 
 const MOST_PIXELS: i64 = 32 << 20;
@@ -12,6 +13,7 @@ const LONGEST_BADGE: usize = 100;
 pub const OWNER_SIDE: u32 = 20;
 const SEEN: u8 = 100;
 const LEAST_SEEN: usize = 8;
+const BAR_SIDE: u32 = 36;
 
 #[derive(Debug)]
 struct Known {
@@ -23,6 +25,7 @@ struct Known {
 pub struct Images {
     known: BTreeMap<String, Known>,
     owner: Option<String>,
+    bar: Option<String>,
 }
 
 fn size_of(png: &[u8]) -> Option<(i32, i32)> {
@@ -50,17 +53,28 @@ pub fn load(assets: &mut AssetStore, package: &Package, file: &str) -> Option<St
     Some(key)
 }
 
-fn small_icon(package: &Package) -> Option<Rgba> {
+fn small_icon(package: &Package, side: u32) -> Option<Rgba> {
     let png = package.image(package.about.icon.as_deref()?)?;
     size_of(png)?;
     let image = decode_png_premultiplied(png).ok()?;
-    let image = averaged(&image, image.width.max(image.height).div_ceil(OWNER_SIDE));
+    let image = averaged(&image, image.width.max(image.height).div_ceil(side));
     let seen = image.pixels.as_chunks::<4>().0.iter().filter(|pixel| pixel[3] > SEEN).count();
     (seen * LEAST_SEEN >= image.pixels.len() / 4).then_some(image).filter(|image| image.width > 0 && image.height > 0)
 }
 
+fn bar_key(plugin: &str) -> String {
+    format!("plugin_bar/{plugin}")
+}
+
 fn owner_key(plugin: &str) -> String {
     format!("plugin_owner/{plugin}")
+}
+
+fn shrunk(assets: &mut AssetStore, package: &Package, key: &str, side: u32) -> Option<TexRect> {
+    if !assets.contains(key) {
+        assets.adopt(key, Decoded::Image(small_icon(package, side)?));
+    }
+    assets.peek_image(key)
 }
 
 impl Images {
@@ -76,8 +90,9 @@ impl Images {
             left -= pixels;
             Some((file.to_owned(), Known { size, key: key(&package.about.id, file) }))
         });
-        let owner = small_icon(package).map(|_| owner_key(&package.about.id));
-        Self { known: known.collect(), owner }
+        let owner = small_icon(package, OWNER_SIDE).map(|_| owner_key(&package.about.id));
+        let bar = owner.is_some().then(|| bar_key(&package.about.id));
+        Self { known: known.collect(), owner, bar }
     }
 
     pub fn size(&self, file: &str) -> Option<(i32, i32)> {
@@ -98,15 +113,21 @@ impl Images {
     }
 
     pub fn owner(&self, assets: &mut AssetStore, package: &Package) -> Option<TexRect> {
-        let key = self.owner.as_deref()?;
-        if !assets.contains(key) {
-            assets.adopt(key, Decoded::Image(small_icon(package)?));
+        shrunk(assets, package, self.owner.as_deref()?, OWNER_SIDE)
+    }
+
+    pub fn bar_key(&self) -> &str {
+        self.bar.as_deref().unwrap_or(PLUGINS_ICON)
+    }
+
+    pub fn keep_in_bar(&self, assets: &mut AssetStore, package: &Package) {
+        if let Some(key) = &self.bar {
+            shrunk(assets, package, key, BAR_SIDE);
         }
-        assets.peek_image(key)
     }
 
     pub fn release(&self, assets: &mut AssetStore) {
-        for key in self.known.values().map(|image| &image.key).chain(&self.owner) {
+        for key in self.known.values().map(|image| &image.key).chain(&self.owner).chain(&self.bar) {
             assets.release(key);
         }
     }
@@ -173,7 +194,7 @@ mod tests {
             encoder.write_header().and_then(|mut writer| writer.write_image_data(&pixels)).expect("a picture");
             let mut package = package(&[("icon.png", png)]);
             package.about.icon = Some("icon.png".into());
-            small_icon(&package).map(|image| (image.width, image.height))
+            small_icon(&package, OWNER_SIDE).map(|image| (image.width, image.height))
         };
         assert_eq!((icon(16, 255), icon(32, 255), icon(40, 255)), (Some((16, 16)), Some((16, 16)), Some((20, 20))));
         assert_eq!(icon(32, 20), None);

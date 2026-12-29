@@ -445,6 +445,27 @@ mod tests {
     }
 
     #[test]
+    fn the_player_puts_the_icon_of_a_plugin_in_the_bar_or_takes_it_away() {
+        let icon = Place::Toolbar { icon: plugins::ui::Image::own("icon.png"), tip: "Glow".into() };
+        let mut notes = acting("bell", Place::Command("notes".into()));
+        notes.actions[0].places.to_mut().push(Place::Window { title: "Notes".into(), width: 200, height: 0, is_resizable: false });
+        let mut shelf = shelf([acting("night-light", icon), notes]);
+        let page = |shelf: &Shelf, id: &str| with_sight(shelf, |sight| sight.content(&Page::Plugin(id.to_owned())));
+        let is_on = |shelf: &Shelf, id: &str| page(shelf, id).on.contains(&Click::Bar(id.to_owned()).name());
+        let told = |shelf: &Shelf, id: &str| format!("{:?}", page(shelf, id).elements).contains("in the bar at the bottom\"");
+        assert_eq!((is_on(&shelf, "night-light"), is_on(&shelf, "bell")), (true, false), "as their authors made them");
+        assert!(told(&shelf, "bell"), "it can be put there");
+        for id in ["night-light", "bell"] {
+            shelf.move_to_bar(id);
+        }
+        assert_eq!((is_on(&shelf, "night-light"), is_on(&shelf, "bell")), (false, true));
+        let is_running = |id: &str| shelf.condition(shelf.find(id).expect("it is there")) == Condition::On;
+        assert!(is_running("night-light") && is_running("bell"), "moving its icon does not turn it off");
+        let quiet = acting("night-light", Place::Command("glow".into()));
+        assert!(!told(&holding(&quiet), "night-light"), "it has nothing to open");
+    }
+
+    #[test]
     fn what_a_plugin_repeats_by_itself_is_always_told_as_a_danger() {
         let summary = summary("bell", &[Permission::Speak, Permission::Automation]);
         let wants = summary.wants();

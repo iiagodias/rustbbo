@@ -2,6 +2,7 @@ mod click;
 mod gallery;
 pub mod handed;
 mod icons;
+mod in_bar;
 mod input;
 mod keys;
 mod notices;
@@ -25,6 +26,7 @@ use ui::window::Window;
 
 use self::gallery::Gallery;
 use self::icons::Icons;
+pub use self::in_bar::InBar;
 pub use self::keys::{Bound, Claim, is_of_the_client, shown};
 pub use self::notices::{announce, tell_lost_keys, tell_stopped, tell_useless};
 pub use self::order::{Order, Shown};

@@ -76,6 +76,10 @@ impl Interface {
         }
     }
 
+    pub fn is_shown(&self, plugin: &str, action: usize) -> bool {
+        self.position(plugin, action).is_some()
+    }
+
     fn position(&self, plugin: &str, action: usize) -> Option<usize> {
         self.windows.iter().position(|window| window.plugin == plugin && window.action == action && window.home.is_none())
     }

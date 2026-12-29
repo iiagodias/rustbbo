@@ -85,6 +85,7 @@ pub const TEXTS: Texts = Texts {
     lost_keys: "%holder% gebruikt %keys% al. Klik om de toetsen van %name% te wijzigen",
     open: "Openen",
     settings: "Instellingen",
+    in_bar: "Icoon in de balk onderaan",
     load: "Prestaties",
     load_detail: "%ms% ms per beeld",
     load_none: "Minimale belasting",

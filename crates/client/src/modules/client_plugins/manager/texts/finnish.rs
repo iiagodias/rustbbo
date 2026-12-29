@@ -85,6 +85,7 @@ pub const TEXTS: Texts = Texts {
     lost_keys: "%holder% käyttää jo: %keys%. Napsauta ja vaihda näppäimet: %name%",
     open: "Avaa",
     settings: "Asetukset",
+    in_bar: "Kuvake alapalkissa",
     load: "Suorituskyky",
     load_detail: "%ms% ms kuvaa kohti",
     load_none: "Vähäinen kuorma",

@@ -7,6 +7,7 @@ use plugins::actions::Place;
 use plugins::hosts::SCHEME;
 
 use super::super::click::Click;
+use super::super::in_bar::InBar;
 use super::super::parts::{self, Ask, Mood, Push, Words};
 use super::super::record::Wants;
 use super::super::shelf::{Condition, Installed};
@@ -70,8 +71,19 @@ impl Sight<'_> {
             rows.extend(self.changes(&news.about, &Since::After(had)));
         }
         let running = running_named(self.running, id).filter(|plugin| plugin.is_well());
+        let before = rows.len();
+        if matches!(self.shelf.condition(installed), Condition::On | Condition::Off) && InBar::of(&summary.actions).is_some() {
+            let click = Click::Bar(id.into());
+            if self.shelf.in_bar(id, &summary.actions).is_some() {
+                content.on.push(click.name());
+            }
+            rows.push(parts::row(Words::titled(texts.in_bar), vec![parts::switch(&click)]));
+        }
         if let Some(running) = running {
-            rows.extend(own_settings(running, texts));
+            rows.extend(own_settings(running));
+        }
+        if rows.len() > before {
+            rows.insert(before, parts::section(texts.settings));
         }
         rows.extend(self.guide(id, installed, summary));
         rows.extend(self.details(about));
@@ -175,11 +187,8 @@ fn ago(texts: &Texts, seconds: f64) -> String {
     }
 }
 
-fn own_settings(plugin: &Running, texts: &Texts) -> Vec<Element> {
-    if !plugin.actions().iter().any(|action| action.places.contains(&Place::Settings)) {
-        return Vec::new();
-    }
-    vec![parts::section(texts.settings), parts::own_settings()]
+fn own_settings(plugin: &Running) -> Option<Element> {
+    plugin.actions().iter().any(|action| action.places.contains(&Place::Settings)).then(parts::own_settings)
 }
 
 fn load(texts: &Texts, load: Option<Duration>) -> Vec<Element> {

@@ -149,6 +149,7 @@ pub struct Texts {
     pub lost_keys: &'static str,
     pub open: &'static str,
     pub settings: &'static str,
+    pub in_bar: &'static str,
     pub load: &'static str,
     pub load_detail: &'static str,
     pub load_none: &'static str,

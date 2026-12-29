@@ -22,22 +22,14 @@ pub enum Click {
     Discard(String),
     Card(String),
     Switch(String),
+    Bar(String),
     Install(String),
     Accept(String),
     StartAgain(String),
     Remove(String),
-    Run {
-        id: String,
-        action: usize,
-    },
-    Key {
-        id: String,
-        slot: String,
-    },
-    FirstKey {
-        id: String,
-        slot: String,
-    },
+    Run { id: String, action: usize },
+    Key { id: String, slot: String },
+    FirstKey { id: String, slot: String },
 }
 
 impl Click {
@@ -63,6 +55,7 @@ impl Click {
             Self::Discard(file) => format!("discard:{file}"),
             Self::Card(id) => format!("card:{id}"),
             Self::Switch(id) => format!("switch:{id}"),
+            Self::Bar(id) => format!("bar:{id}"),
             Self::Install(id) => format!("install:{id}"),
             Self::Accept(id) => format!("accept:{id}"),
             Self::StartAgain(id) => format!("again:{id}"),
@@ -105,6 +98,7 @@ impl Click {
             "visit" => Self::Visit(id),
             "card" => Self::Card(id),
             "switch" => Self::Switch(id),
+            "bar" => Self::Bar(id),
             "install" => Self::Install(id),
             "accept" => Self::Accept(id),
             "again" => Self::StartAgain(id),
@@ -137,6 +131,7 @@ mod tests {
             Click::Discard("a:b.plugin".into()),
             Click::Card(id()),
             Click::Switch(id()),
+            Click::Bar(id()),
             Click::Run { id: id(), action: 3 },
             Click::Key { id: id(), slot: "still/1".into() },
         ] {

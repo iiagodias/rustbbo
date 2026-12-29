@@ -85,6 +85,7 @@ pub const TEXTS: Texts = Texts {
     lost_keys: "%holder% zaten %keys% kullanıyor. %name% tuşlarını değiştirmek için tıkla",
     open: "Aç",
     settings: "Ayarlar",
+    in_bar: "Alttaki çubukta simge",
     load: "Performans",
     load_detail: "Kare başına %ms% ms",
     load_none: "Çok düşük yük",

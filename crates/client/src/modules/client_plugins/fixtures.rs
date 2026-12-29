@@ -6,6 +6,7 @@ use proto::messages::UnitKind;
 use super::Plugins;
 use super::desk::things::{bot_of, furni_of, pet_of};
 use super::interface::{Seat, View};
+use super::manager::InBar;
 use super::people::{self, user_of};
 use super::running::Running;
 use super::window::Embedded;
@@ -81,24 +82,38 @@ impl Plugins {
         self.settle_overlays(ctx);
     }
 
+    fn in_bar(&self, plugin: usize) -> Option<InBar> {
+        let plugin = &self.running[plugin];
+        self.shelf.in_bar(&plugin.about().id, plugin.actions()).filter(|_| plugin.is_well())
+    }
+
     fn settle_icons(&mut self, ctx: &mut Ctx) {
         let mut icons = Vec::new();
-        for spot in self.spots(|place| matches!(place, Place::Toolbar { .. })) {
-            let Some(Place::Toolbar { icon, tip }) = self.place_at(&spot) else { continue };
-            let plugin = &mut self.running[spot.plugin];
-            let offer = plugin.offer(ctx, spot.action, spot.place, Argument::Nothing);
-            if let Some(image) = plugin.cover().images().key(icon.file()).filter(|_| offer.is_shown) {
-                let (image, tip) = (image.to_owned(), plugin.cover().phrases().say(&tip));
-                icons.push(ToolbarAddition {
-                    id: number(spot.plugin, spot.action),
-                    image,
-                    tip,
-                    count: offer.count,
-                    is_active: offer.is_active,
-                });
+        for plugin in 0..self.running.len() {
+            match self.in_bar(plugin) {
+                Some(InBar::ItsIcons) => self.offer_icons(ctx, plugin, &mut icons),
+                Some(InBar::Opener(action)) => {
+                    let is_active = self.interface.is_shown(&self.running[plugin].about().id, action);
+                    let cover = self.running[plugin].cover();
+                    let (image, tip) = (cover.images().bar_key().to_owned(), cover.name().to_owned());
+                    icons.push(ToolbarAddition { id: number(plugin, action), image, tip, count: 0, is_active });
+                }
+                None => {}
             }
         }
         ctx.state.additions.toolbar.set(icons);
+    }
+
+    fn offer_icons(&mut self, ctx: &mut Ctx, index: usize, icons: &mut Vec<ToolbarAddition>) {
+        for spot in self.spots(|place| matches!(place, Place::Toolbar { .. })).into_iter().filter(|spot| spot.plugin == index) {
+            let Some(Place::Toolbar { icon, tip }) = self.place_at(&spot) else { continue };
+            let plugin = &mut self.running[index];
+            let offer = plugin.offer(ctx, spot.action, spot.place, Argument::Nothing);
+            if let Some(image) = plugin.cover().images().key(icon.file()).filter(|_| offer.is_shown) {
+                let (image, tip) = (image.to_owned(), plugin.cover().phrases().say(&tip));
+                icons.push(ToolbarAddition { id: number(index, spot.action), image, tip, count: offer.count, is_active: offer.is_active });
+            }
+        }
     }
 
     pub(super) fn keep_icons(&self, ctx: &mut Ctx) {
@@ -107,11 +122,13 @@ impl Plugins {
         for index in 0..ctx.state.additions.toolbar.icons().len() {
             let (plugin, action) = numbered(ctx.state.additions.toolbar.icons()[index].id);
             let Some(plugin) = self.running.get(plugin) else { continue };
-            for place in plugin.action(action).iter().flat_map(|action| action.places.iter()) {
-                if let Place::Toolbar { icon, .. } = place {
-                    plugin.cover().images().texture(&mut ctx.state.assets, plugin.cover().package(), icon.file());
-                }
+            let (images, package) = (plugin.cover().images(), plugin.cover().package());
+            let places = plugin.action(action).map(|action| action.places.iter()).into_iter().flatten();
+            let mut own = places.filter_map(|place| if let Place::Toolbar { icon, .. } = place { Some(icon) } else { None }).peekable();
+            if own.peek().is_none() {
+                images.keep_in_bar(&mut ctx.state.assets, package);
             }
+            own.for_each(|icon| _ = images.texture(&mut ctx.state.assets, package, icon.file()));
         }
     }
 

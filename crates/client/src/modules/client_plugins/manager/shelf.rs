@@ -3,9 +3,10 @@ use std::path::{Path, PathBuf};
 
 use platform::update::Version;
 use plugin_host::{EXTENSION, Fault, PackageError};
-use plugins::actions::Place;
+use plugins::actions::{Action, Place};
 use plugins::keys::Shortcut;
 
+use super::in_bar::InBar;
 use super::keys::{self, Claim};
 use super::record::{Record, RecordPlaces, Records, RecordsFile, Wants};
 use super::summary::Summary;
@@ -236,6 +237,22 @@ impl Shelf {
         self.records.plugins.entry(id.to_owned()).or_default().on = false;
     }
 
+    fn changed_record(&mut self, id: &str) -> &mut Record {
+        let on = self.trust == Trust::Given;
+        self.records.plugins.entry(id.to_owned()).or_insert_with(|| Record::begun(on))
+    }
+
+    pub fn in_bar(&self, id: &str, actions: &[Action]) -> Option<InBar> {
+        let chosen = self.record(id).and_then(|record| record.is_in_bar);
+        InBar::of(actions).filter(|place| chosen.unwrap_or(place.is_usual()))
+    }
+
+    pub fn move_to_bar(&mut self, id: &str) {
+        let Some(actions) = self.find(id).and_then(|installed| installed.summary.as_ref()).map(|summary| &summary.actions) else { return };
+        let is_in_bar = self.in_bar(id, actions).is_none();
+        self.changed_record(id).is_in_bar = Some(is_in_bar);
+    }
+
     pub fn accept(&mut self, id: &str, wants: &Wants, path: &Path) {
         let record = self.records.plugins.entry(id.to_owned()).or_default();
         record.on = true;
@@ -264,7 +281,7 @@ impl Shelf {
                 record.keys.retain(|_, known| *known != text);
             }
         }
-        let keys = &mut self.records.plugins.entry(id.to_owned()).or_default().keys;
+        let keys = &mut self.changed_record(id).keys;
         match shortcut {
             Some(shortcut) => keys.insert(slot.to_owned(), keys::text(shortcut)),
             None => keys.remove(slot),

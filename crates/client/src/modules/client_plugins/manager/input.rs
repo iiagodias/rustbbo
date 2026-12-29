@@ -77,6 +77,7 @@ impl Manager {
                 let is_on = shown.shelf.record(&id).is_none_or(|record| record.on);
                 return Some(if is_on { Order::TurnOff(id) } else { Order::TurnOn(id) });
             }
+            Click::Bar(id) => return Some(Order::MoveToBar(id)),
             Click::Install(id) if shown.shop.is_busy_with(&id) => {}
             Click::Install(id) => {
                 let wants = shown.shop.offer(&id)?.wants();

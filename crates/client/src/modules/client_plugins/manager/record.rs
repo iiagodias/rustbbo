@@ -48,6 +48,7 @@ pub struct Record {
     file: Option<String>,
     since: Option<u64>,
     lost_keys: Vec<String>,
+    pub is_in_bar: Option<bool>,
 }
 
 fn name_of(path: &Path) -> Option<&str> {
@@ -55,6 +56,10 @@ fn name_of(path: &Path) -> Option<&str> {
 }
 
 impl Record {
+    pub fn begun(on: bool) -> Self {
+        Self { on, ..Self::default() }
+    }
+
     pub fn is_of(&self, path: &Path) -> bool {
         self.file.as_deref().is_none_or(|file| Some(file) == name_of(path))
     }

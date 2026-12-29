@@ -189,6 +189,10 @@ impl Plugins {
                 }
                 self.listen(ctx);
             }
+            Order::MoveToBar(id) => {
+                self.shelf.move_to_bar(&id);
+                self.interface.outdate();
+            }
             Order::Accept { id, wants } => {
                 if let Some(path) = self.shelf.find(&id).map(|installed| installed.path.clone()) {
                     self.shelf.accept(&id, &wants, &path);

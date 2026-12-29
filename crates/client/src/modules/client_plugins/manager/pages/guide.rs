@@ -3,6 +3,7 @@ use plugins::actions::{Action, Menu, Panel, Place};
 use plugins::windows::Page;
 
 use super::super::click::Click;
+use super::super::in_bar::InBar;
 use super::super::keys::{self, Bound};
 use super::super::parts::{self, Mood, Push, Words};
 use super::super::shelf::{Condition, Holder, Installed};
@@ -94,20 +95,33 @@ impl<'a> Sight<'a> {
         let first = Click::FirstKey { id: id.into(), slot: bound.slot.clone() };
         let first = bound.is_changed.then(|| parts::button(&first, texts.first_key, Push::Other));
         let (label, look) = if is_waiting { (texts.press_key, "waiting") } else { (key.as_str(), "still") };
-        first.into_iter().chain([parts::key(&Click::Key { id: id.into(), slot: bound.slot.clone() }, label, (look, texts.change_key))]).collect()
+        first
+            .into_iter()
+            .chain([parts::key(&Click::Key { id: id.into(), slot: bound.slot.clone() }, label, (look, texts.change_key))])
+            .collect()
     }
 
-    fn entry(&self, id: &str, action: (usize, &Action), keys: &[&Bound], condition: Condition) -> Option<Element> {
-        let ((index, action), texts) = (action, self.texts);
+    fn entry(&self, id: &str, action: (usize, &Action), keys: &[&Bound], place: (Condition, Option<InBar>)) -> Option<Element> {
+        let ((index, action), (condition, in_bar), texts) = (action, place, self.texts);
         let window = action.places.iter().find_map(|place| if let Place::Window { title, .. } = place { Some(title) } else { None });
-        let places = || action.places.iter();
+        let is_reached = |place: &&Place| in_bar == Some(InBar::ItsIcons) || !matches!(place, Place::Toolbar { .. });
+        let places = || action.places.iter().filter(is_reached);
+        let its_icon = (in_bar == Some(InBar::Opener(index))).then(|| texts.use_bar.fill_param("name", self.name(id)));
         let pressed = |bound: &&Bound| texts.use_key.fill_param("key", &keys::shown(bound.shortcut));
-        let ways: Vec<String> = keys.iter().map(pressed).chain(places().filter_map(|place| self.sentence(place))).collect();
-        let short = || places().filter_map(|place| self.short(place)).collect::<Vec<_>>().join(WAYS);
+        let ways: Vec<String> =
+            keys.iter().map(pressed).chain(places().filter_map(|place| self.sentence(place))).chain(its_icon.clone()).collect();
+        let short = || {
+            places()
+                .filter_map(|place| self.short(place))
+                .chain(its_icon.iter().map(|_| texts.way_bar.into()))
+                .collect::<Vec<_>>()
+                .join(WAYS)
+        };
         let help = action.help.trim_end_matches('.');
+        let is_inner = action.places.len() == 1;
         let words = match (window, ways.as_slice()) {
             (None, []) => return None,
-            (Some(_), []) if !self.shelf.is_for_developers() => return None,
+            (Some(_), []) if is_inner && !self.shelf.is_for_developers() => return None,
             (Some(title), _) => Words::titled(title).detail(&action.help).note(&short(), Mood::Calm),
             (None, [only]) if help.is_empty() => Words::titled(only),
             (None, [first, ..]) => Words::titled(if help.is_empty() { first } else { help }).note(&short(), Mood::Calm),
@@ -122,13 +136,13 @@ impl<'a> Sight<'a> {
 
     pub(super) fn guide(&self, id: &str, installed: &Installed, summary: &Summary) -> Vec<Element> {
         let bound = installed.shortcuts(self.shelf.record(id));
-        let condition = self.shelf.condition(installed);
+        let place = (self.shelf.condition(installed), self.shelf.in_bar(id, &summary.actions));
         let mut actions: Vec<(usize, &Action)> = summary.actions.iter().enumerate().collect();
         actions.sort_by_key(|(_, action)| !action.places.iter().any(|place| matches!(place, Place::Window { .. })));
         let mut rows = vec![parts::section(self.texts.places)];
         rows.extend(actions.into_iter().filter_map(|(index, action)| {
             let keys: Vec<&Bound> = bound.iter().filter(|bound| bound.action == index).collect();
-            self.entry(id, (index, action), &keys, condition)
+            self.entry(id, (index, action), &keys, place)
         }));
         if rows.len() == 1 {
             return Vec::new();

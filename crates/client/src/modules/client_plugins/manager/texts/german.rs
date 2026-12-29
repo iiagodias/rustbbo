@@ -85,6 +85,7 @@ pub const TEXTS: Texts = Texts {
     lost_keys: "%holder% nutzt %keys% schon. Klicke, um die Tasten von %name% zu ändern",
     open: "Öffnen",
     settings: "Einstellungen",
+    in_bar: "Symbol unten in der Leiste",
     load: "Leistung",
     load_detail: "%ms% ms pro Bild",
     load_none: "Minimale Last",
