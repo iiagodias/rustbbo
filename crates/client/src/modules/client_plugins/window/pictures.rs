@@ -45,6 +45,7 @@ pub enum Subject<'t> {
     SmallHead(Cow<'t, str>),
     Face(Cow<'t, str>),
     Client(Cow<'t, str>),
+    ClientPart(Cow<'t, str>, [i32; 4]),
 }
 
 fn client_image(ui: &UiContent, assets: &mut AssetStore, name: &str) -> Option<TexRect> {
@@ -55,6 +56,11 @@ fn client_image(ui: &UiContent, assets: &mut AssetStore, name: &str) -> Option<T
         Some(area) => image.sub(area.x as u16, area.y as u16, area.w as u16, area.h as u16),
         None => Some(image),
     }
+}
+
+fn part_of(image: TexRect, area: [i32; 4]) -> Option<TexRect> {
+    let [x, y, w, h] = area.map(|side| u16::try_from(side).ok());
+    image.sub(x?, y?, w?, h?)
 }
 
 fn painted(color: Color) -> StuffValues {
@@ -159,8 +165,12 @@ impl Painter {
                 let inside = Clip::Rect { x: 0.0, y: 0.0, w: FACE.0 as f32, h: FACE.1 as f32 };
                 out.push(Quad::sprite(face, corner.0 as f32, corner.1 as f32, false).clip(inside));
             }
-            Subject::Client(name) if name.contains(STRANGE) => {}
+            Subject::Client(name) | Subject::ClientPart(name, _) if name.contains(STRANGE) => {}
             Subject::Client(name) => out.extend(client_image(&boot.content.ui, &mut state.assets, name).map(|image| Quad::sprite(image, 0.0, 0.0, false))),
+            Subject::ClientPart(name, area) => {
+                let image = client_image(&boot.content.ui, &mut state.assets, name).and_then(|image| part_of(image, *area));
+                out.extend(image.map(|image| Quad::sprite(image, 0.0, 0.0, false)));
+            }
             Subject::Badge(code) if !self.may_get(code) => {}
             Subject::Badge(code) => {
                 let ui = &boot.content.ui;

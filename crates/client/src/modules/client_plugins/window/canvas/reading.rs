@@ -53,6 +53,10 @@ fn tidy(figure: &mut Figure) {
             *size = (*size).clamp(1, LARGEST_LETTERS);
         }
         Shape::FurniIcon(text) | Shape::Furni(text, _) | Shape::Badge(text) | Shape::ClientImage(text) => shorten(text, LONGEST_TEXT),
+        Shape::ClientImagePart { name, width, height, .. } => {
+            shorten(name, LONGEST_TEXT);
+            (*width, *height) = ((*width).min(LARGEST), (*height).min(LARGEST));
+        }
         Shape::Avatar { figure, .. } => shorten(figure, LONGEST_TEXT),
         _ => {}
     }

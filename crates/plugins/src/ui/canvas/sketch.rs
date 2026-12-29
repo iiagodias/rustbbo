@@ -40,6 +40,8 @@ pub enum Shape {
     Badge(String),
     /// A picture of the client, by its name.
     ClientImage(String),
+    /// A part of a picture of the client, by its name: where it begins in the picture and its size.
+    ClientImagePart { name: String, from: Point, width: u32, height: u32 },
 }
 
 /// One thing of a canvas: what it is, where it is and how it looks.
@@ -195,6 +197,17 @@ impl Sketch {
     /// the `src` of a view: `draw.client_image("floor_editor_tile_base_png", (40, 25))`.
     pub fn client_image(&mut self, name: impl ToString, corner: impl Into<Point>) -> Drawn<'_> {
         self.put(corner, Shape::ClientImage(name.to_string()))
+    }
+
+    /// A part of a picture of the client that has several in one, by its corner above on the left. The part is where it begins in the
+    /// picture and its size: `draw.client_image_part("traxeditor_module_icons", ((19, 0), (19, 19)), (40, 25))`.
+    pub fn client_image_part(
+        &mut self,
+        name: impl ToString,
+        (from, (width, height)): (impl Into<Point>, (u32, u32)),
+        corner: impl Into<Point>,
+    ) -> Drawn<'_> {
+        self.put(corner, Shape::ClientImagePart { name: name.to_string(), from: from.into(), width, height })
     }
 
     /// The icon of a furni by its name in the furni list, with its middle there.

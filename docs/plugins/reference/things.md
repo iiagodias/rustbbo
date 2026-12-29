@@ -1177,6 +1177,7 @@ What one thing of a canvas is.
 | `Avatar{ figure: String, facing: Direction, is_head: bool }` | An avatar or its head. |
 | `Badge(String)` | A badge, by its code. |
 | `ClientImage(String)` | A picture of the client, by its name. |
+| `ClientImagePart{ name: String, from: Point, width: u32, height: u32 }` | A part of a picture of the client, by its name: where it begins in the picture and its size. |
 
 ## ShopPage
 
@@ -1234,6 +1235,7 @@ Where the closure of `ui.canvas` draws. What is drawn later goes over what was b
 | `text(text: impl ToString, corner: impl Into<Point>) -> Drawn` | A text, by its corner above on the left. |
 | `image(image: Image, corner: impl Into<Point>) -> Drawn` | A picture of the plugin, by its corner above on the left: `draw.image(image!("tree.png"), (40, 25))`. |
 | `client_image(name: impl ToString, corner: impl Into<Point>) -> Drawn` | A picture of the client, by its corner above on the left, to draw something as the client does. Its name is the one it has as the `src` of a view: `draw.client_image("floor_editor_tile_base_png", (40, 25))`. |
+| `client_image_part(name: impl ToString, (from, (width, height)): (impl Into<Point>, (u32, u32)), corner: impl Into<Point>) -> Drawn` | A part of a picture of the client that has several in one, by its corner above on the left. The part is where it begins in the picture and its size: `draw.client_image_part("traxeditor_module_icons", ((19, 0), (19, 19)), (40, 25))`. |
 | `furni_icon(name: impl ToString, middle: impl Into<Point>) -> Drawn` | The icon of a furni by its name in the furni list, with its middle there. |
 | `furni(name: impl ToString, look: FurniLook, middle: impl Into<Point>) -> Drawn` | A furni by its name in the furni list, as it is in the room, with its middle there. |
 | `avatar(look: &Look, middle: impl Into<Point>) -> Drawn` | An avatar with this look, with its middle there. |

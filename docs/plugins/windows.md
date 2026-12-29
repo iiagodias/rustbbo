@@ -350,10 +350,11 @@ impl Map {
 
 ### As the client draws it
 
-To add something to a window of the client with its same look, draw with its own pictures: `draw.client_image("…", corner)` takes the
-same names as the `src` of a view, and `.color(…)` tints them. `FloorPlan::color(height)` and `FloorPlan::color_when_taken(height)`
-are the colours of the editor of the floor, and `ui.frame(Color::of(0xFF8D00))` paints the frame of your window. For its buttons
-and its order, write a [view](assets.md#views): a `<canvas>` can go in it.
+To add something to a window of the client with its same look, draw with its own pictures: `draw.client_image("…", corner)` takes
+the same names as the `src` of a view, and `.color(…)` tints them. When a picture has several in one, `draw.client_image_part("…",
+(from, size), corner)` takes only a part of it. `FloorPlan::color(height)` and `FloorPlan::color_when_taken(height)` are the
+colours of the editor of the floor, and `ui.frame(Color::of(0xFF8D00))` paints the frame of your window. For its buttons and its
+order, write a [view](assets.md#views): a `<canvas>` can go in it.
 
 ### When it has many things
 
