@@ -1,4 +1,5 @@
 mod activity;
+mod added;
 mod strip;
 mod views;
 
@@ -16,8 +17,9 @@ use ui::layout::Node;
 
 use self::activity::{Activities, News, is_on_game};
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
-use crate::additions::{AdditionUse, FriendMenu};
+use crate::additions::{AdditionUse, FriendMenu, MenuOwner, WantedEntries};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
+use crate::imaging::furni_image::FurniImages;
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::imaging::still::{Outcome, Settled};
 use crate::modules::game_settings::UiFlag;
@@ -50,6 +52,7 @@ pub struct FriendBarModule {
     dirty: bool,
     composer: Composer,
     faces: Vec<Face>,
+    furni: FurniImages,
     faces_ready: Option<Settled>,
     requests: Option<usize>,
     messenger: MessengerIcon,
@@ -59,6 +62,7 @@ pub struct FriendBarModule {
     has_opened: bool,
     last_event: i32,
     is_collapsed: bool,
+    plan: u32,
 }
 
 impl ModuleDef<Client> for FriendBarModule {
@@ -192,7 +196,7 @@ impl FriendBarModule {
     fn follow_selection(&mut self, ctx: &mut Ctx) {
         let selected = self.bar.as_ref().and_then(|bar| bar.selected).and_then(|tab| match tab {
             Tab::Friend(id) => Some(id),
-            Tab::Find(_) => None,
+            Tab::Find(_) | Tab::Own(_) => None,
         });
         if selected == self.viewed {
             return;
@@ -209,9 +213,9 @@ impl FriendBarModule {
         }
     }
 
-    fn ask_menu(ctx: &mut Ctx, bar: &FriendBar, tab: Tab) {
+    fn ask_menu(ctx: &mut Ctx, bar: &FriendBar, tab: Tab, entries: WantedEntries) {
         if let (Tab::Friend(friend), Some(beside)) = (tab, bar.window.rect_of(&tab.node_name())) {
-            ctx.emit(Event::Addition(AdditionUse::FriendMenuAsked(FriendMenu { friend, beside })));
+            ctx.emit(Event::Addition(AdditionUse::FriendMenuAsked(FriendMenu { friend, beside, entries })));
         }
     }
 
@@ -219,7 +223,7 @@ impl FriendBarModule {
         if let Some(bar) = &self.bar
             && let Some(tab) = bar.tab_at(&ctx.state.ui, x, y)
         {
-            Self::ask_menu(ctx, bar, tab);
+            Self::ask_menu(ctx, bar, tab, WantedEntries::All);
         }
     }
 
@@ -232,6 +236,19 @@ impl FriendBarModule {
             bar.selected = None;
             self.dirty = true;
             return self.open_games(ctx, id);
+        }
+        if let Some(Tab::Own(id)) = tab {
+            bar.selected = None;
+            self.dirty = true;
+            if ctx.state.additions.friend_bar.revision() == self.plan {
+                ctx.emit(Event::Addition(AdditionUse::FriendBarClicked(id)));
+            }
+            return;
+        }
+        if let Some(button) = path.last().and_then(|name| added::button_at(name)) {
+            bar.selected = None;
+            self.dirty = true;
+            return ctx.emit(Event::Addition(AdditionUse::FriendCardEntry(button)));
         }
         match path.last().map(String::as_str) {
             Some("collapse_left") => return self.collapse(ctx, false),
@@ -312,15 +329,25 @@ impl FriendBarModule {
     fn refresh_faces(&mut self, ctx: &mut Ctx) -> bool {
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return false };
+        let plan = state.additions.friend_bar.shown().map(|(_, plan)| plan);
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
         let offset = ((CANVAS - ICON_SIZE) / 2) as f32;
         let tabs = self.bar.as_ref().map_or(&[][..], |b| b.tabs.as_slice());
         self.faces.resize_with(tabs.len(), Default::default);
         let mut ready = true;
         for (face, tab) in self.faces.iter_mut().zip(tabs) {
-            let Tab::Friend(id) = *tab else {
-                face.quads.clear();
-                continue;
+            let id = match *tab {
+                Tab::Friend(id) => id,
+                Tab::Own(id) => {
+                    (face.friend, face.slot) = (None, added::icon_slot(id));
+                    let icon = plan.and_then(|plan| plan.own(id)?.0.icon.as_ref());
+                    ready &= icon.is_none_or(|icon| added::draw_icon(icon, &mut self.furni, boot, faces.assets, &mut face.quads));
+                    continue;
+                }
+                Tab::Find(_) => {
+                    *face = Face::default();
+                    continue;
+                }
             };
             let Some(friend) = self.friends.iter().find(|f| f.id == id) else { continue };
             if face.friend.replace(id) != Some(id) {
@@ -410,6 +437,7 @@ impl Module<Client> for FriendBarModule {
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::RightClick { x, y } => self.right_click(ctx, x as i32, y as i32),
+            Event::Addition(AdditionUse::MenuChanged(MenuOwner::FriendCard(_))) => self.dirty = true,
             Event::Press { x, y } => self.press(&ctx.state.ui, x as i32, y as i32),
             _ => {}
         }
@@ -433,7 +461,10 @@ impl Module<Client> for FriendBarModule {
         });
         let (screen_w, screen_h) = ctx.state.screen.size();
         let width = screen_w - ctx.state.hud.toolbar_right;
-        if self.dirty || width != self.width {
+        let plans = &ctx.state.additions.friend_bar;
+        if self.dirty || width != self.width || plans.revision() != self.plan {
+            self.plan = plans.revision();
+            bar.follow(plans.shown().map(|(_, plan)| plan), &ctx.state.additions.friend_card);
             bar.rebuild(&self.friends, width, &boot.gamedata, self.message.as_ref().unwrap_or(&Node::default()));
             autosize(&mut bar.window, ui, &mut ctx.state.text);
             self.width = width;
@@ -459,7 +490,10 @@ impl Module<Client> for FriendBarModule {
         if std::mem::take(&mut self.has_opened)
             && let Some(tab) = bar.selected
         {
-            Self::ask_menu(ctx, bar, tab);
+            if let Tab::Friend(friend) = tab {
+                ctx.emit(Event::Addition(AdditionUse::FriendCardAsked(friend)));
+            }
+            Self::ask_menu(ctx, bar, tab, WantedEntries::WithoutIcon);
         }
         if !self.faces_ready.is_some_and(|settled| settled.holds(&ctx.state.assets)) {
             let outcome = Outcome::when_loaded(self.refresh_faces(ctx));
@@ -468,6 +502,7 @@ impl Module<Client> for FriendBarModule {
         let state = &mut *ctx.state;
         let Some(bar) = self.bar.as_mut() else { return };
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|face| (face.slot.as_str(), face.quads.as_slice())).collect();
+        bar.paint_frames(state.screen.white, &mut frame.overlay);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&mut bar.window, &mut state.ui);

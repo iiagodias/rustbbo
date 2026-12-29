@@ -17,7 +17,7 @@ impl Plugins {
 
     pub(super) fn act_by(&mut self, ctx: &mut Ctx, index: usize, action: usize, given: Argument, cause: Cause) {
         if self.running[index].is_view(action) {
-            return self.toggle(ctx, index, action);
+            return self.toggle(ctx, index, action, given);
         }
         self.run(ctx, index, action, (given, Replies::default()), cause);
     }
@@ -93,6 +93,7 @@ impl Plugins {
                     self.running[index].chat.apply(change);
                     self.settle(ctx);
                 }
+                Wish::FriendBar(tabs) => self.arrange_friend_bar(ctx, index, tabs),
                 Wish::Variable(change) => self.change_variable(ctx, index, change),
                 Wish::Untold(kind) => self.untold.push(kind),
                 Wish::Wait { kind, about } => {

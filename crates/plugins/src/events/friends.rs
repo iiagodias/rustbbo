@@ -40,3 +40,10 @@ pub struct Invitation {
     /// What they say. You can change it.
     pub text: String,
 }
+
+/// You clicked a tab that this plugin has added to the friend bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FriendBarClick {
+    /// The number it was given in `bar.tab(…)`.
+    pub tab: u32,
+}

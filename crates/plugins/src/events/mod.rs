@@ -37,7 +37,7 @@ pub use self::camera::{Mirror, PhotoTaken, RoomShowStart, SnowWarChange, WiredCl
 pub use self::chat::INKS;
 pub use self::chat::{Blocked, Completion, Line, Speech, Typing, Written};
 pub use self::collectibles::Collections;
-pub use self::friends::{Invitation, PrivateMessage};
+pub use self::friends::{FriendBarClick, Invitation, PrivateMessage};
 pub use self::furni::{FurniAdded, FurniChanged, FurniMoved, FurniRemoved, MoveFurni, PickUpFurni, PlaceFurni, UseFurni};
 pub use self::groups::{ForumOpened, Group, GroupMember, GroupMembers, MyGroups};
 pub use self::market::{MarketFound, MarketPrices, MarketSales, ShopOffers, ShopPages};
@@ -559,4 +559,8 @@ pub trait Events: OnlyOneEventsForEachStruct {
     /// A request you sent with `Web.request(…)` has answered, also when its page said no.
     #[needs(Web)]
     fn web_reply(&mut self, reply: &WebReply) {}
+
+    /// You clicked a tab that the plugin added with `FriendBar.arrange(…)`. Nothing changes by itself: arrange the bar again, open a
+    /// window or do what the tab is for.
+    fn friend_bar_clicked(&mut self, click: &FriendBarClick) {}
 }

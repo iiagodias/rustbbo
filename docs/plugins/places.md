@@ -95,8 +95,20 @@ fn copy_look(&mut self, user: User) {
 }
 ```
 
-The menus are `User`, `Me`, `Bot`, `Pet` and `Furni`. The method receives the one it was opened on. A `String` receives
+The menus are `User`, `Me`, `Bot`, `Pet`, `Furni` and `Friend`. The method receives the one it was opened on. A `String` receives
 its name, so the same method can be in all of them.
+
+`icon = …` puts a picture of `images/` beside the text, of 16 by 16 at most:
+
+```rust
+#[menu(Menu::User, "Copy the look", icon = "icon.png")]
+fn copy_look(&mut self, user: User) {
+    user.copy_look();
+}
+```
+
+With an icon, the entry of `Menu::Friend` is one more button in the card of the friend bar, of 25 by 25 at most, and the text is read
+with the pointer over it. A larger picture is shrunk.
 
 ## An icon in the bottom bar
 
@@ -162,6 +174,69 @@ impl Mentions {
     }
 }
 ```
+
+## The friend bar
+
+`FriendBar.arrange` decides which tabs the bar has at the bottom, and in which order. This one puts a tab first that hides
+the friends, or shows them again, with a click:
+
+```rust
+#[plugin]
+struct Tidy {
+    is_open: bool,
+}
+
+#[events]
+impl Events for Tidy {
+    fn settings_changed(&mut self) {
+        FriendBar.arrange(|bar| {
+            bar.tab(1, "Friends").color(Color::BLUE).holding_the_rest().open(self.is_open);
+        });
+    }
+
+    fn friend_bar_clicked(&mut self) {
+        self.is_open = !self.is_open;
+    }
+}
+```
+
+| You write | The bar has there |
+|---|---|
+| `bar.friend(id)` | that friend, while they are online |
+| `bar.rest()` | the friends that you place nowhere else, one after another |
+| `bar.tab(number, "Name")` | a tab of yours |
+
+All of them take a `.color(…)` and a `.frame(…)`. The tabs that are together with a frame of the same colour share it.
+
+A tab of yours also has `.icon(image!("star.png"))`, `.number(3)` at its end and `.tip("…")` for the pointer over it. A click on
+it arrives at `friend_bar_clicked`, and `click.tab` is its number. It can hold friends, with `.holding(&ids)` or
+`.holding_the_rest()`: they leave the bar, the tab says how many are online, and it shows their news, such as a game or an
+achievement. With `.open(true)` they are beside it, inside its frame.
+
+Its icon can be a furni or a badge too, with `Icon::furni("throne")` or `Icon::badge("ACH_Login1")`, or
+[the one the player chooses](windows.md#an-icon-the-player-chooses).
+
+This is enough for favourites that go first, folders, groups by colour or a button of your plugin:
+
+```rust
+let best = [21, 34];
+FriendBar.arrange(|bar| {
+    for friend in best {
+        bar.friend(friend).color(Color::YELLOW);
+    }
+    bar.rest();
+    bar.tab(1, "Notes").icon(image!("icon.png")).number(4);
+});
+```
+
+Nothing changes by itself after a click: call `arrange` again with the bar as it is now. With nothing inside, or when the plugin
+stops, the bar goes back to normal. No friend is lost: those you do not place and no tab holds go at the end. There can be 50 tabs
+of yours at most. If two plugins arrange the bar, the one that did it last is seen.
+
+For a button in the card of a friend, beside those of the client, use [a menu](#a-menu) with `Menu::Friend` and an icon. Without
+the icon it is written over the card. It is in the friend list too, with the right button.
+
+It needs the permission `friends`. [Put your friends in folders](recipes.md#put-your-friends-in-folders) is a whole plugin.
 
 ## A window
 

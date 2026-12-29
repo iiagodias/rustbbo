@@ -10,7 +10,8 @@ Many ask the player for some [permission](limits.md#permissions): `cargo plugin 
   [say something with a key](#say-something-with-a-key) · [roll a dice](#roll-a-dice)
 - **People**: [know when a friend comes](#know-when-a-friend-comes) · [hide everybody](#hide-everybody) ·
   [hide those dressed the same](#hide-those-dressed-the-same) · [add something to the menu of a user](#add-something-to-the-menu-of-a-user) ·
-  [see who has come](#see-who-has-come) · [remember something about somebody](#remember-something-about-somebody)
+  [see who has come](#see-who-has-come) · [remember something about somebody](#remember-something-about-somebody) ·
+  [put your friends in folders](#put-your-friends-in-folders)
 - **Room**: [change the light and the background](#change-the-light-and-the-background) ·
   [show numbers over the furni](#show-numbers-over-the-furni) · [use furni with one click](#use-furni-with-one-click) ·
   [click what is behind](#click-what-is-behind) · [try a furni before having it](#try-a-furni-before-having-it) ·
@@ -697,6 +698,88 @@ impl Notes {
     }
 }
 ```
+
+## Put your friends in folders
+
+Create the folders in the settings of the plugin, and choose the colour and the icon of each one. A click on one in the friend bar
+opens it or closes it, and the button in the card of a friend says in which ones they are.
+
+```rust
+#[saved]
+struct Folder {
+    #[default("New")]
+    name: String,
+    #[default(Color::BLUE)]
+    color: Color,
+    icon: Option<Icon>,
+    friends: Vec<i32>,
+    is_open: bool,
+}
+
+#[plugin]
+struct Folders {
+    folders: Vec<Folder>,
+}
+
+#[events]
+impl Events for Folders {
+    fn settings_changed(&mut self) {
+        FriendBar.arrange(|bar| {
+            for (number, folder) in (0..).zip(&self.folders) {
+                let tab = bar.tab(number, &folder.name).color(folder.color).icon(folder.icon.clone());
+                tab.holding(&folder.friends).open(folder.is_open);
+            }
+        });
+    }
+
+    fn friend_bar_clicked(&mut self, click: &FriendBarClick) {
+        if let Some(folder) = self.folders.get_mut(click.tab as usize) {
+            folder.is_open = !folder.is_open;
+        }
+    }
+}
+
+#[actions]
+impl Folders {
+    #[menu(Menu::Friend, "Put in a folder", icon = "icon.png")]
+    #[window("Folders", width = 220)]
+    fn chooser(&mut self, ui: &mut Ui, friend: Friend) {
+        ui.text(&friend.name).bold();
+        for (number, folder) in self.folders.iter_mut().enumerate() {
+            let mut is_in = folder.friends.contains(&friend.id);
+            if ui.id(number, |ui| ui.toggle(&folder.name, &mut is_in).changed()) {
+                folder.friends.retain(|id| *id != friend.id);
+                folder.friends.extend(is_in.then_some(friend.id));
+            }
+        }
+    }
+
+    #[settings]
+    fn options(&mut self, ui: &mut Ui) {
+        let mut gone = None;
+        for (number, folder) in self.folders.iter_mut().enumerate() {
+            ui.id(number, |ui| {
+                ui.input("Name", &mut folder.name);
+                ui.color("Colour", &mut folder.color);
+                ui.icon("Icon", &mut folder.icon, &[image!("icon.png")]);
+                if ui.link("Delete").clicked() {
+                    gone = Some(number);
+                }
+                ui.separator();
+            });
+        }
+        if let Some(number) = gone {
+            self.folders.remove(number);
+        }
+        if ui.button("New folder").clicked() {
+            self.folders.push(Folder::default());
+        }
+    }
+}
+```
+
+The events only change the field. `settings_changed` runs after them, and when the plugin starts, so the bar always shows what
+is saved.
 
 ## Look for a furni I have
 

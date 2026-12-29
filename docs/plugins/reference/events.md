@@ -12,7 +12,7 @@ Every method you can write in `#[events] impl Events for …`. With `&mut` it ha
 
 **Collectibles**: [collections](#collections)
 
-**Friends**: [friend_online](#friend_online), [friend_offline](#friend_offline), [friend_request](#friend_request), [private_message](#private_message), [send_private_message](#send_private_message), [invitation](#invitation)
+**Friends**: [friend_online](#friend_online), [friend_offline](#friend_offline), [friend_request](#friend_request), [private_message](#private_message), [send_private_message](#send_private_message), [invitation](#invitation), [friend_bar_clicked](#friend_bar_clicked)
 
 **Furni**: [furni_added](#furni_added), [furni_changed](#furni_changed), [furni_moved](#furni_moved), [furni_removed](#furni_removed), [use_furni](#use_furni), [place_furni](#place_furni), [move_furni](#move_furni), [pick_up_furni](#pick_up_furni)
 
@@ -482,6 +482,18 @@ A friend invites you to a room. `cancel()` stops it. Permission: [messages](perm
 | `id: i32` | The account number of the friend. |
 | `name: String` | Their name. |
 | `text: String` | What they say. You can change it. |
+
+### friend_bar_clicked
+
+```
+fn friend_bar_clicked(&mut self, click: &FriendBarClick)
+```
+
+You clicked a tab that the plugin added with `FriendBar.arrange(…)`. Nothing changes by itself: arrange the bar again, open a window or do what the tab is for.
+
+| Field | What it is |
+|---|---|
+| `tab: u32` | The number it was given in `bar.tab(…)`. |
 
 ## Furni events
 

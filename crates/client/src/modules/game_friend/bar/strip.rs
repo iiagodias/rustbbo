@@ -1,13 +1,16 @@
 use assets::gamedata::Gamedata;
 use avatar::figure::FigureEntry;
+use render::{DrawList, TexRect};
 use ui::layout::Node;
 use ui::window::{Frame, Window};
 
 use super::activity::{self, Activities};
+use super::added;
+use crate::additions::{BarPlan, Entry, MenuAdditions, MenuEntry, MenuOwner};
 
 pub const TOOLS_WIDTH: i32 = 150;
 const TAB_WIDTH: i32 = 127;
-const TAB_HEIGHT: i32 = 36;
+pub const TAB_HEIGHT: i32 = 36;
 const TAB_SLACK: i32 = 16;
 const MIN_TABS: usize = 3;
 const BOTTOM_OFFSET: i32 = 1;
@@ -38,6 +41,7 @@ pub struct BarFriend {
 pub enum Tab {
     Friend(i32),
     Find(usize),
+    Own(u32),
 }
 
 impl Tab {
@@ -45,6 +49,7 @@ impl Tab {
         match self {
             Tab::Friend(id) => format!("friend_{id}"),
             Tab::Find(i) => format!("find_{i}"),
+            Tab::Own(id) => format!("own_{id}"),
         }
     }
 
@@ -52,10 +57,29 @@ impl Tab {
         format!("face_{id}")
     }
 
-    fn colors(self) -> (u32, u32) {
+    pub fn entry(self) -> Option<Entry> {
         match self {
-            Tab::Friend(_) => (FRIEND_COLOR, FRIEND_EXPOSED),
-            Tab::Find(_) => (FIND_COLOR, FIND_EXPOSED),
+            Tab::Friend(id) => Some(Entry::Friend(id)),
+            Tab::Own(id) => Some(Entry::Own(id)),
+            Tab::Find(_) => None,
+        }
+    }
+
+    fn colors(self, plan: &BarPlan) -> (u32, u32) {
+        let color = self.entry().and_then(|entry| plan.paint(entry).color);
+        match (self, color) {
+            (_, Some(color)) => (color, added::lit(color)),
+            (Tab::Friend(_) | Tab::Own(_), None) => (FRIEND_COLOR, FRIEND_EXPOSED),
+            (Tab::Find(_), None) => (FIND_COLOR, FIND_EXPOSED),
+        }
+    }
+}
+
+impl From<Entry> for Tab {
+    fn from(entry: Entry) -> Self {
+        match entry {
+            Entry::Friend(id) => Self::Friend(id),
+            Entry::Own(id) => Self::Own(id),
         }
     }
 }
@@ -88,6 +112,8 @@ pub struct FriendBar {
     page: usize,
     pub tabs: Vec<Tab>,
     pub selected: Option<Tab>,
+    plan: BarPlan,
+    buttons: Vec<MenuEntry>,
     templates: Templates,
     hovered: Option<Tab>,
 }
@@ -139,6 +165,8 @@ impl FriendBar {
             page: 0,
             tabs: Vec::new(),
             selected: None,
+            plan: BarPlan::default(),
+            buttons: Vec::new(),
             templates,
             hovered: None,
         }
@@ -148,13 +176,23 @@ impl FriendBar {
         ((width - TOOLS_WIDTH - TAB_SLACK) / (TAB_WIDTH + 3)).max(0) as usize
     }
 
+    pub fn follow(&mut self, plan: Option<&BarPlan>, card: &MenuAdditions) {
+        self.plan = plan.cloned().unwrap_or_default();
+        self.buttons = match self.selected {
+            Some(Tab::Friend(id)) => card.entries(MenuOwner::FriendCard(id)).to_vec(),
+            _ => Vec::new(),
+        };
+    }
+
     pub fn rebuild(&mut self, friends: &[BarFriend], width: i32, gamedata: &Gamedata, message: &Node) {
         let max = Self::max_tabs(width);
-        let total = friends.len() + 1;
+        let online: Vec<i32> = friends.iter().map(|friend| friend.id).collect();
+        let entries = self.plan.entries(&online);
+        let total = entries.len() + 1;
         let shown = max.min(total);
         self.page = max;
         self.start = self.start.min(total - shown);
-        self.tabs = friends.iter().skip(self.start).take(max).map(|f| Tab::Friend(f.id)).collect();
+        self.tabs = entries.into_iter().skip(self.start).take(max).map(Tab::from).collect();
         let finds = if self.tabs.len() >= max { 0 } else { (max - self.tabs.len()).min(MIN_TABS.saturating_sub(self.tabs.len()).max(1)) };
         self.tabs.extend((0..finds).map(Tab::Find));
         let mut root = self.templates.bar.clone();
@@ -163,10 +201,16 @@ impl FriendBar {
                 .tabs
                 .iter()
                 .map(|&tab| match tab {
+                    Tab::Own(id) => {
+                        self.plan.own(id).map(|(own, _)| added::tab(&self.templates.friend, own, friends, &self.plan)).unwrap_or_default()
+                    }
                     Tab::Friend(id) => friend_tab(&self.templates.friend, friends.iter().find(|f| f.id == id).expect("listed friend")),
                     Tab::Find(i) => find_tab(&self.templates.find, i),
                 })
                 .collect();
+            for (node, &tab) in list.children.iter_mut().zip(&self.tabs) {
+                node.color = Some(tab.colors(&self.plan).0);
+            }
         }
         self.window = Window::new(root);
         let paged = self.tabs.len() < total;
@@ -187,7 +231,7 @@ impl FriendBar {
         if let Some(tab) = self.selected.filter(|t| self.tabs.contains(t)) {
             let friend = match tab {
                 Tab::Friend(id) => friends.iter().find(|f| f.id == id),
-                Tab::Find(_) => None,
+                Tab::Find(_) | Tab::Own(_) => None,
             };
             self.expand(tab, friend, gamedata, message);
         } else {
@@ -244,6 +288,7 @@ impl FriendBar {
                     n.visible = friend.allow_follow && friend.activities.game().is_none();
                 }
                 piece.rect.x = CONTROLS_X;
+                added::add_buttons(&mut piece, &self.buttons);
                 pieces.children.push(piece);
                 self.window.arrange();
                 let height = self.window.root.find(&tab.node_name()).and_then(|n| n.find("pieces")).map_or(TAB_HEIGHT, |p| p.rect.h);
@@ -259,7 +304,7 @@ impl FriendBar {
                     }
                 }
             }
-            (Tab::Friend(_), None) => {}
+            (Tab::Friend(_), None) | (Tab::Own(_), _) => {}
         }
         self.window.arrange();
         self.fit_finds(Some(tab));
@@ -310,6 +355,12 @@ impl FriendBar {
         }
     }
 
+    pub fn paint_frames(&self, white: TexRect, out: &mut DrawList) {
+        if !self.collapsed && !self.plan.is_empty() {
+            added::paint_frames(&self.window, &self.tabs, &self.plan, white, out);
+        }
+    }
+
     pub fn tab_at(&self, frame: &Frame, x: i32, y: i32) -> Option<Tab> {
         if !frame.topmost(self.window.id(), x, y) {
             return None;
@@ -325,7 +376,7 @@ impl FriendBar {
         for (tab, exposed) in [(self.hovered, false), (hovered, true)] {
             let Some(tab) = tab else { continue };
             let Some(node) = self.window.root.find_mut(&tab.node_name()) else { continue };
-            let (color, highlight) = tab.colors();
+            let (color, highlight) = tab.colors(&self.plan);
             node.color = Some(if exposed { highlight } else { color });
             for label in ["name", "title"] {
                 if let Some(text) = node.find_mut(label) {

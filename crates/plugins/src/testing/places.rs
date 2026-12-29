@@ -22,7 +22,7 @@ fn name_of(place: &Place) -> Option<String> {
         Place::Key(Shortcut { modifier: Some(modifier), key }) => format!("{} + {}", modifier.name(), key.name()),
         Place::Key(Shortcut { modifier: None, key }) => key.name().to_owned(),
         Place::Command(name) => name.to_string(),
-        Place::Menu { label, .. } => label.to_string(),
+        Place::Menu { label, .. } | Place::MenuIcon { label, .. } => label.to_string(),
         Place::Toolbar { tip, .. } => tip.to_string(),
         _ => return None,
     })
@@ -62,7 +62,8 @@ impl<P: Program> Client<P> {
     pub(super) fn act(&mut self, action: usize, given: Argument) {
         let known = &self.actions[action];
         if known.places.iter().any(Place::is_view) {
-            if self.open.remove(&action).is_none() {
+            let given = if known.parameters.is_empty() { Argument::Nothing } else { given };
+            if self.open.remove(&action).is_none_or(|before| before != given) {
                 self.show(action, given);
             }
             return;
@@ -275,7 +276,7 @@ impl<P: Program> Client<P> {
     #[track_caller]
     fn entries(&mut self, given: &Argument) -> Vec<(usize, String)> {
         let menus = self.menus_on(given);
-        let offered = self.offered(given, |place| matches!(place, Place::Menu { at, .. } if menus.contains(at)));
+        let offered = self.offered(given, |place| place.in_menu().is_some_and(|entry| menus.contains(&entry.at)));
         let phrases = &self.world().phrases;
         offered.into_iter().filter_map(|(action, _, place)| Some((action, phrases.say(&name_of(&place)?)))).collect()
     }

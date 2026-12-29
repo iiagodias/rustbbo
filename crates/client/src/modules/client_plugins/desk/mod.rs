@@ -6,6 +6,7 @@ mod clock;
 mod collectibles;
 mod console;
 mod floor_editor;
+mod friend_bar;
 mod friends;
 mod games;
 mod groups;
@@ -39,7 +40,7 @@ mod wired;
 
 use platform::clock::Instant;
 use plugin_host::Package;
-use plugins::api::Call;
+use plugins::api::{BarTab, Call};
 use plugins::events::EventKind;
 use plugins::phrases::Phrases;
 use plugins::rhythm;
@@ -63,6 +64,7 @@ const DROPPED: &str = "dropped: too many in a short time";
 
 pub enum Wish {
     Theme(ThemeChange),
+    FriendBar(Vec<BarTab>),
     Confirm {
         question: String,
     },

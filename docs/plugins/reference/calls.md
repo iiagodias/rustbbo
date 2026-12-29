@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every call, by area. An area is a part of the client: write its name, a dot, and the editor lists the rest. A call with `->` answers at once. One without it is an order. `impl ToString` takes a text, a `format!(…)` or a number, and `impl Into<Tile>` a `Tile` or its two numbers: `(4, 7)`.
 
-[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor)
+[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar)
 
 ## Avatar
 
@@ -619,3 +619,12 @@ The editor of the floor of the room. `Page::FloorEditor` opens it.
 | `FloorEditor.taken() -> Vec<Tile>` | The tiles that have furni on them, which nobody can change in the editor: `set_plan` leaves them as they are. It is empty when the editor is closed, and until the hotel says which ones they are. |  |
 | `FloorEditor.can_save() -> bool` | Whether what is drawn can be saved: the editor is open and the hotel lets the player save it. |  |
 | `FloorEditor.save()` | Saves what is drawn, as the button of the editor does. Only right after the user clicks something in a window of the plugin, and once for each click: any other time nothing happens. What `set_plan` draws in that same click is not saved until the next one, so that the user sees it before. The room changes for everybody. | [floor](permissions.md#floor) |
+
+## FriendBar
+
+The bar with your friends, at the bottom. Everything goes back to how it was when the plugin stops.
+
+| Call | What it does | Permission |
+|---|---|---|
+| `FriendBar.arrange(plan: impl FnOnce(&mut BarPlan))` | Decides which tabs the bar has and in which order: `FriendBar.arrange(\|bar\| { bar.friend(best); bar.rest(); });`. Call it again when something changes. With nothing inside, the bar is as always. No friend is lost: those you do not place and no tab holds go at the end. When two plugins arrange it, the one that did it last is seen, and the other one comes back when it stops. | [friends](permissions.md#friends) |
+| `FriendBar.set_tabs(tabs: &[BarTab])` | What `FriendBar.arrange(…)` does, with the tabs already made. | [friends](permissions.md#friends) |
