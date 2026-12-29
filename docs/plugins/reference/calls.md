@@ -487,6 +487,11 @@ The sounds of the client and the music of the room.
 | `Sounds.volume(volume: Volume) -> u32` | How loud something is, from 0 to 100. `Volume::Music.percent()` does the same. |  |
 | `Sounds.set_volume(volume: Volume, percent: u32)` | Changes how loud something is while the plugin runs, from 0 to 100. `Volume::Music.set(50)` does the same. |  |
 | `Sounds.song() -> Option<Song>` | The song that plays in the room. |  |
+| `Sounds.play_trax(song: impl ToString, from: f32)` | Plays a song written as in a sound machine, from a second of it: `Sounds.play_trax("1:4,8:2:1,8", 0.0)`. Only the player hears it, over the music of the room, and it stops with the plugin.  Each channel is its number and its samples with how many bars of 2 seconds they take: `1:4,8;0,2`. Sample 0 is silence. |  |
+| `Sounds.stop_trax()` | Stops the song of `play_trax`. |  |
+| `Sounds.trax_second() -> Option<f32>` | The second the song of `play_trax` is at. It is `None` while its samples arrive and when it is over. |  |
+| `Sounds.play_sample(sample: i32)` | Plays a sample of the sound machine once, by its number. Only the player hears it. The nine of the first pack go from 1 to 9. |  |
+| `Sounds.sample_seconds(sample: i32) -> Option<f32>` | How many seconds a sample of the sound machine lasts. It is known once it has been played. |  |
 
 ## Storage
 

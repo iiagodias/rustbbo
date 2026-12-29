@@ -100,6 +100,27 @@ impl SoundsHost for Desk<'_, '_> {
         let status = &self.ctx.state.sound;
         song(status, status.playing?.song_id)
     }
+
+    fn play_trax(&mut self, song: &str, from: f32) {
+        let start = if from.is_finite() { f64::from(from.max(0.0)) } else { 0.0 };
+        self.kept.loans.play_trax(self.ctx, song, start);
+    }
+
+    fn stop_trax(&mut self) {
+        self.kept.loans.stop_trax(self.ctx);
+    }
+
+    fn trax_second(&mut self) -> Option<f32> {
+        self.ctx.state.sound.trax.map(|trax| trax.second() as f32)
+    }
+
+    fn play_sample(&mut self, sample: i32) {
+        self.ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample)));
+    }
+
+    fn sample_seconds(&mut self, sample: i32) -> Option<f32> {
+        self.ctx.state.sound.sample_seconds.get(&sample).copied()
+    }
 }
 
 #[cfg(test)]

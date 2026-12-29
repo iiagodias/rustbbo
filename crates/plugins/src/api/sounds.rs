@@ -119,4 +119,23 @@ pub trait SoundsHost {
 
     /// The song that plays in the room.
     fn song(&mut self) -> Option<Song>;
+
+    /// Plays a song written as in a sound machine, from a second of it: `Sounds.play_trax("1:4,8:2:1,8", 0.0)`. Only the player
+    /// hears it, over the music of the room, and it stops with the plugin.
+    ///
+    /// Each channel is its number and its samples with how many bars of 2 seconds they take: `1:4,8;0,2`. Sample 0 is silence.
+    fn play_trax(&mut self, song: &str, from: f32);
+
+    /// Stops the song of `play_trax`.
+    #[while_drawing]
+    fn stop_trax(&mut self);
+
+    /// The second the song of `play_trax` is at. It is `None` while its samples arrive and when it is over.
+    fn trax_second(&mut self) -> Option<f32>;
+
+    /// Plays a sample of the sound machine once, by its number. Only the player hears it. The nine of the first pack go from 1 to 9.
+    fn play_sample(&mut self, sample: i32);
+
+    /// How many seconds a sample of the sound machine lasts. It is known once it has been played.
+    fn sample_seconds(&mut self, sample: i32) -> Option<f32>;
 }

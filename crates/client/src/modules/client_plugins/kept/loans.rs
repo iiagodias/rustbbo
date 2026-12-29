@@ -10,6 +10,7 @@ pub struct Loans {
     settings: Lent,
     height: Option<f64>,
     reach: Reach,
+    plays_trax: bool,
 }
 
 impl Loans {
@@ -21,6 +22,17 @@ impl Loans {
     pub fn hear_at(&mut self, ctx: &mut Ctx, kind: VolumeKind, level: f32) {
         self.volumes[kind as usize] = Some(level);
         ctx.emit(Event::Sound(SoundRequest::Lend(kind, level)));
+    }
+
+    pub fn play_trax(&mut self, ctx: &mut Ctx, song: &str, start: f64) {
+        self.plays_trax = true;
+        ctx.emit(Event::Sound(SoundRequest::PlayTrax { song: song.into(), start }));
+    }
+
+    pub fn stop_trax(&mut self, ctx: &mut Ctx) {
+        if std::mem::take(&mut self.plays_trax) {
+            ctx.emit(Event::Sound(SoundRequest::StopTrax));
+        }
     }
 
     pub fn carry_at(&mut self, ctx: &mut Ctx, height: Option<f64>) {
@@ -45,7 +57,8 @@ impl Loans {
         }
     }
 
-    pub fn give_back<'a>(self, ctx: &mut Ctx, others: impl Iterator<Item = &'a Self> + Clone) {
+    pub fn give_back<'a>(mut self, ctx: &mut Ctx, others: impl Iterator<Item = &'a Self> + Clone) {
+        self.stop_trax(ctx);
         if self.bubble.is_some() {
             let lent = &mut ctx.state.chat_style.lent;
             *lent = lent.and(others.clone().filter_map(|other| other.bubble).last());

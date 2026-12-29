@@ -28,6 +28,23 @@ Volume::Music.set(50);
 
 A volume you set lasts while your plugin runs. The player gets theirs back when it stops, and what they move themselves wins.
 
+### Songs of the sound machine
+
+`Sounds.play_trax` plays a song written as in a sound machine. Only the player hears it, over the music of the room, which
+comes back when it ends:
+
+```rust
+Sounds.play_trax("1:1,4;0,2;5,2:2:10,8", 0.0);
+```
+
+A song has its channels one after another, each one with its number and its samples: `1:1,4;0,2` is the channel 1 with the
+sample 1 during 4 bars and then 2 bars of silence. A bar lasts 2 seconds. Each pack has nine samples: those of the pack 1 go
+from 1 to 9, those of the pack 2 from 10 to 18.
+
+The samples are downloaded the first time, so it does not begin at once: `Sounds.trax_second()` says where it is, and nothing
+until then. `Sounds.play_sample(1)` lets the player hear one alone. `Sounds.stop_trax()` stops the song, and so does the end of
+your plugin.
+
 ## Languages
 
 Write the plugin in English. Put the other languages in `texts/`, one file for each, with your text and how it is said:

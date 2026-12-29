@@ -228,3 +228,52 @@ fn a_sound_machine_ignores_the_lists_of_others() {
     music.on_machine_stop(OTHER_MACHINE, &mut audio);
     assert_eq!(music.playlists.status().map(|status| status.playing), Some(false));
 }
+
+#[test]
+fn a_song_of_a_plugin_waits_for_its_samples_and_tells_where_it_is() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.play_trax("1:7,2", 0.0, &mut audio);
+    assert!(music.trax().is_none());
+    deliver_samples(&mut music, &mut audio);
+    assert!(music.trax().is_some_and(|trax| trax.start == 0.0));
+    tick(&mut music, &mut audio, 4.1);
+    assert!(music.trax().is_none());
+    assert!(music.outgoing.is_empty(), "the hotel hears nothing of it");
+}
+
+#[test]
+fn a_song_of_a_plugin_can_change_and_begin_in_the_middle() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.play_trax("1:7,2", 0.0, &mut audio);
+    music.play_trax("1:7,4:2:8,4", 2.0, &mut audio);
+    for _ in 0..4 {
+        deliver_samples(&mut music, &mut audio);
+    }
+    assert!(music.trax().is_some_and(|trax| trax.start == 2.0));
+    music.play_trax("2:8,1", 0.0, &mut audio);
+    assert!(music.trax().is_some_and(|trax| trax.start == 0.0));
+    music.stop_trax(&mut audio);
+    assert!(music.trax().is_none());
+}
+
+#[test]
+fn the_music_of_the_room_comes_back_after_the_song_of_a_plugin() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    ready_song(&mut music, &mut audio, 1, "1:7,8");
+    music.play_song(request(1, SongPriority::RoomPlaylist, 0.0), &mut audio);
+    music.play_trax("1:7,1", 0.0, &mut audio);
+    assert!(music.trax().is_some());
+    music.stop_trax(&mut audio);
+    assert_eq!(music.playing(), Some((0, 1)));
+}
+
+#[test]
+fn a_song_of_a_plugin_loses_nothing_while_its_samples_arrive() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.play_trax("1:7,2", 0.0, &mut audio);
+    tick(&mut music, &mut audio, 5.0);
+    deliver_samples(&mut music, &mut audio);
+    assert!(music.trax().is_some_and(|trax| trax.start == 0.0));
+    tick(&mut music, &mut audio, 3.0);
+    assert!(music.trax().is_some());
+}

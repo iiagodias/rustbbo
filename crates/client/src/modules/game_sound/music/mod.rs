@@ -8,13 +8,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use ahash::AHashMap;
+use platform::clock::Instant;
 use proto::messages::{SongDisk, SongInfo};
 use sound::decode::Pcm;
 use sound::output::{Output, VoiceId};
 use sound::trax::TraxData;
 
 use super::song_card::SongCard;
-use super::status::{MusicEvent, SongPriority, SongRequest};
+use super::status::{MusicEvent, SongPriority, SongRequest, TraxPlay};
 
 pub use playlist::RoomPlaylists;
 use samples::{Processed, TraxSamples};
@@ -27,6 +28,8 @@ const MAXIMUM_NOTIFY_PRIORITY: i32 = PRIORITY_ROOM_PLAYLIST;
 const SONG_REQUEST_INTERVAL_MS: f64 = 1000.0;
 const NOTIFY_MIN_LENGTH: i32 = 8000;
 const NOTIFY_REPEAT_MS: f64 = 8000.0;
+const TRAX_SONG: i32 = i32::MAX;
+const MS_PER_BAR: i64 = 2000;
 const DEFAULT_FADE_IN: f64 = 2.0;
 const DEFAULT_FADE_OUT: f64 = 1.0;
 
@@ -91,6 +94,7 @@ pub struct Music {
     pub events: Vec<MusicEvent>,
     pub fresh_songs: Vec<(i32, Rc<SongCard>)>,
     pub announced: Option<Rc<SongCard>>,
+    trax: Option<TraxPlay>,
 }
 
 impl Default for Music {
@@ -122,6 +126,7 @@ impl Default for Music {
             events: Vec::new(),
             fresh_songs: Vec::new(),
             announced: None,
+            trax: None,
         }
     }
 }
@@ -252,7 +257,7 @@ impl Music {
         }
         self.validate(id, true);
         if self.ready(id) {
-            self.trax_load_complete(song, audio);
+            self.on_song_loaded(song, audio);
         } else {
             self.loading = Some((id, song));
         }
@@ -335,6 +340,32 @@ impl Music {
             self.play_song_object(priority, song, audio);
         }
         true
+    }
+
+    pub fn play_trax(&mut self, song: &str, start: f64, audio: &mut Output) {
+        self.stop_trax(audio);
+        if let Some(old) = self.entries.remove(&TRAX_SONG).and_then(|entry| entry.sound) {
+            self.dispose_sequencer(old, audio);
+        }
+        let data = TraxData::parse(song);
+        let bars = data.channels.iter().map(|channel| channel.items.iter().map(|item| i64::from(item.length.max(0))).sum::<i64>()).max();
+        let length = i32::try_from(bars.unwrap_or(0).saturating_mul(MS_PER_BAR)).unwrap_or(i32::MAX);
+        let card = Rc::new(SongCard::without_data(String::new(), String::new(), length));
+        self.entries.insert(TRAX_SONG, SongEntry { id: TRAX_SONG, card, data: song.to_owned(), sound: None });
+        let request =
+            SongRequest { song_id: TRAX_SONG, priority: SongPriority::SongPlay, start, play_length: 0.0, fade_in: 0.0, fade_out: 0.0 };
+        self.play_song(request, audio);
+    }
+
+    pub fn stop_trax(&mut self, audio: &mut Output) {
+        let priority = SongPriority::SongPlay.level();
+        if self.requested_at_priority(priority) == TRAX_SONG {
+            self.stop(priority, audio);
+        }
+    }
+
+    pub fn trax(&self) -> Option<TraxPlay> {
+        self.trax.filter(|_| self.playing_song == TRAX_SONG)
     }
 
     pub fn force_no_fadeout(&mut self, priority: i32) {
@@ -513,7 +544,7 @@ impl Music {
         }
         let (mut start, mut play_length, mut fade_in, mut fade_out) = (SKIP_POSITION_SET, 0.0, DEFAULT_FADE_IN, DEFAULT_FADE_OUT);
         if let Some(request) = valid(priority).and_then(|p| self.requests[p]) {
-            start = request.start_pos(self.now);
+            start = if song == TRAX_SONG { request.start } else { request.start_pos(self.now) };
             play_length = request.play_length;
             fade_in = request.fade_in;
             fade_out = request.fade_out;
@@ -531,6 +562,9 @@ impl Music {
         seq.set_fade_out(fade_out);
         seq.set_position(start);
         seq.play(play_length, &mut self.samples, now, audio);
+        if song == TRAX_SONG {
+            self.trax = Some(TraxPlay { since: Instant::now(), start });
+        }
         self.playing_priority = priority;
         self.playing_count = self.request_count(priority);
         self.playing_song = song;

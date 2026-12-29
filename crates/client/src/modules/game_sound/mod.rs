@@ -63,6 +63,7 @@ pub struct SoundManager {
     device: Option<String>,
     gain: Option<f32>,
     playlist_dirty: bool,
+    measured: Vec<(i32, f32)>,
 }
 
 impl ModuleDef<Client> for SoundManager {
@@ -336,6 +337,16 @@ impl SoundManager {
                     self.samples.stop_preview(audio);
                 }
             }
+            SoundRequest::PlayTrax { ref song, start } => {
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.play_trax(song, start, audio);
+                }
+            }
+            SoundRequest::StopTrax => {
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.stop_trax(audio);
+                }
+            }
         }
     }
 
@@ -382,6 +393,9 @@ impl SoundManager {
                 Ok(Fetched::Audio(pcm)) => Some(pcm),
                 Err(_) => None,
             };
+            if let (Job::Trax(id) | Job::Sample(id), Some(pcm)) = (&job, &pcm) {
+                self.measured.push((*id, pcm.duration() as f32));
+            }
             match job {
                 Job::Generic(name) => self.generic.loaded(&name, pcm, self.volumes.generic, audio),
                 Job::Furni(id) => self.furni.sample_loaded(id, pcm.as_deref()),
@@ -426,6 +440,7 @@ impl SoundManager {
 
     fn publish(&mut self, status: &mut SoundStatus) {
         status.volumes = self.volumes;
+        status.trax = self.music.trax();
         status.playing = self.music.playing().map(|(priority, song_id)| Playing { priority, song_id });
         status.room_playlist = self.music.playlists.status();
         status.songs.extend(self.music.fresh_songs.drain(..));
@@ -502,6 +517,7 @@ impl Module<Client> for SoundManager {
         self.logic.attach(|class| assets.peek(base_class(class)).and_then(|l| l.library.furni.as_ref()));
         self.room_sounds(ctx);
         self.fetched(ctx);
+        ctx.state.sound.sample_seconds.extend(self.measured.drain(..));
         if let Some(audio) = self.audio.as_mut() {
             self.music.update(dt_ms, audio);
             self.furni.update(dt_ms, audio);
