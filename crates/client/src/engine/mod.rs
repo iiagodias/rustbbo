@@ -19,7 +19,7 @@ use platform::notice::{Failure, failed};
 use platform::socket::{NetEvent, Transport};
 use proto::crypto::OsRandom;
 use proto::session::{Incoming, Notice, Session};
-use render::{DrawList, Renderer, Timing};
+use render::{ClothVolume, DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
@@ -532,6 +532,11 @@ impl Engine {
         (self.state.screen.width, self.state.screen.height) = zoom.shrink(size);
         self.state.screen.white = renderer.white();
         self.state.text.white = renderer.white();
+        let cloth_volume = if self.state.is_on(Switch::ClothVolume) { ClothVolume::On } else { ClothVolume::Off };
+        renderer.shape_clothes(cloth_volume);
+        if std::mem::replace(&mut self.state.compositions.cloth_volume, cloth_volume) != cloth_volume {
+            self.forget_drawings(renderer);
+        }
         let start = Instant::now();
         self.commands();
         self.pump_network();
@@ -602,6 +607,7 @@ impl Engine {
         let shown = (!self.state.capture.is_aimed()).then(|| self.state.screen.extent());
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_factor(), shown);
         self.frame.painter.take_hits(&mut self.state.hits);
+        self.state.compositions.dress(&mut self.frame.overlay.quads);
         self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);
         self.state.text.patch(&mut self.list);

@@ -191,6 +191,7 @@ impl State {
         match switch {
             Switch::Vsync => self.options.display.vsync,
             Switch::Performance => self.options.display.performance,
+            Switch::ClothVolume => self.options.display.cloth_volume,
             Switch::MuteInBackground => self.options.audio.mute_in_background,
             Switch::Translator => translation.enabled,
             Switch::Incoming => translation.incoming,
