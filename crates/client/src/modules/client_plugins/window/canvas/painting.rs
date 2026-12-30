@@ -1,6 +1,6 @@
 use ahash::AHashMap;
 use plugins::limits::LARGEST_LETTERS;
-use plugins::ui::{Figure, Point, Shape};
+use plugins::ui::{Figure, Point, Shape, Whole};
 use render::{Clip, DrawList, Quad};
 
 use super::curve::{self, Spot};
@@ -50,7 +50,7 @@ pub fn size_of(shape: &Shape, images: &Sizes, text: &mut TextCache) -> (i32, i32
         }
         Shape::Image(image) => images.get(image.file()).copied().unwrap_or_default(),
         Shape::ClientImage(name) => images.get(name.as_str()).copied().unwrap_or_default(),
-        Shape::ClientImagePart { width, height, .. } => (*width as i32, *height as i32),
+        Shape::Part { width, height, .. } => (*width as i32, *height as i32),
         Shape::Furni(..) => FURNI_VIEW,
         Shape::Avatar { is_head, .. } => avatar_size(*is_head),
         Shape::FurniIcon(_) | Shape::Badge(_) => (ICON, ICON),
@@ -62,7 +62,7 @@ pub fn comes_from_the_hotel(shape: &Shape) -> bool {
     matches!(
         shape,
         Shape::ClientImage(_)
-            | Shape::ClientImagePart { .. }
+            | Shape::Part { of: Whole::ClientImage(_), .. }
             | Shape::FurniIcon(_)
             | Shape::Furni(..)
             | Shape::Avatar { .. }
@@ -78,8 +78,13 @@ fn subject(shape: &Shape) -> Option<Subject<'_>> {
         Shape::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.as_str().into(), facing: *facing, is_head: *is_head },
         Shape::Badge(code) => Subject::Badge(code.as_str().into()),
         Shape::ClientImage(name) => Subject::Client(name.as_str().into()),
-        Shape::ClientImagePart { name, from, width, height } => {
-            Subject::ClientPart(name.as_str().into(), [from.x, from.y, *width as i32, *height as i32])
+        Shape::Part { of, from, width, height } => {
+            let area = [from.x, from.y, *width as i32, *height as i32];
+            match of {
+                Whole::Image(image) => Subject::ImagePart(image.file().into(), area),
+                Whole::ClientImage(name) => Subject::ClientPart(name.as_str().into(), area),
+                _ => return None,
+            }
         }
         _ => return None,
     })
@@ -329,7 +334,7 @@ impl Easel {
         }
         let zoom = brush.view.zoom;
         let (mut x, mut y) = brush.view.on_screen(at);
-        if !matches!(shape, Shape::Image(_) | Shape::ClientImage(_) | Shape::ClientImagePart { .. }) {
+        if !matches!(shape, Shape::Image(_) | Shape::ClientImage(_) | Shape::Part { .. }) {
             let (width, height) = size_of(shape, images, &mut state.text);
             (x, y) = (x - width / 2 * zoom, y - height / 2 * zoom);
         }

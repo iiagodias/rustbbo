@@ -45,6 +45,7 @@ pub enum Subject<'t> {
     SmallHead(Cow<'t, str>),
     Face(Cow<'t, str>),
     Client(Cow<'t, str>),
+    ImagePart(Cow<'t, str>, [i32; 4]),
     ClientPart(Cow<'t, str>, [i32; 4]),
 }
 
@@ -99,6 +100,10 @@ impl Painter {
         match subject {
             Subject::Image(file) => {
                 let image = plugin.images().texture(&mut state.assets, plugin.package(), file);
+                out.extend(image.map(|image| Quad::sprite(image, 0.0, 0.0, false)));
+            }
+            Subject::ImagePart(file, area) => {
+                let image = plugin.images().texture(&mut state.assets, plugin.package(), file).and_then(|image| part_of(image, *area));
                 out.extend(image.map(|image| Quad::sprite(image, 0.0, 0.0, false)));
             }
             Subject::Owner => {

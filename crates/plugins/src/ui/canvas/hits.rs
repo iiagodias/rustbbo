@@ -38,9 +38,7 @@ fn has(figure: &Figure, point: Point, size: impl FnOnce(&Shape) -> (i32, i32)) -
             let reach = (f64::from(*width) / 2.0).max(LEAST_REACH);
             points.windows(2).any(|pair| distance_to_line(point - at, pair[0], pair[1]) <= reach)
         }
-        Shape::Rect { width, height, .. } | Shape::ClientImagePart { width, height, .. } => {
-            is_in_box(point, at, (*width as i32, *height as i32))
-        }
+        Shape::Rect { width, height, .. } | Shape::Part { width, height, .. } => is_in_box(point, at, (*width as i32, *height as i32)),
         Shape::Circle { radius } => square(point - at) <= i64::from(*radius).pow(2),
         Shape::Polygon(corners) => is_in_polygon(point - at, corners),
         shape @ (Shape::Image(_) | Shape::Text { is_centred: false, .. }) => is_in_box(point, at, size(shape)),
@@ -90,7 +88,7 @@ mod tests {
         draw.line((100, 0), (100, 50)).id(2);
         draw.text("Hi", (200, 100)).id(3);
         draw.text("Hi", (300, 100)).centred().id(4);
-        draw.client_image_part("icons", ((19, 0), (19, 19)), (400, 100)).id(5);
+        draw.client_image("icons", (400, 100)).part((19, 0), (19, 19)).id(5);
         let figures = draw.into_figures();
         assert_eq!([(16, 8), (2, 2), (30, 14)].map(|point| at(&figures, point)), [Some(1), None, None]);
         assert_eq!([(102, 20), (104, 20), (100, 54)].map(|point| at(&figures, point)), [Some(2), None, None]);

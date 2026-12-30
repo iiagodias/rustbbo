@@ -32,7 +32,7 @@ use logic::{RoomLogic, RoomSound};
 use music::{Music, Query};
 use trax_samples::{ANY_ROOM, Play, TraxSamples};
 pub use song_card::SongCard;
-pub use status::{Cue, MusicEvent, Playing, PlaylistStatus, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, VolumeKind, Volumes};
+pub use status::{Cue, MusicEvent, Playing, PlaylistStatus, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, TraxProgress, TraxStatus, VolumeKind, Volumes};
 
 const DOWNLOAD_URL: &str = "flash.dynamic.download.url";
 const SAMPLES_TEMPLATE: &str = "flash.dynamic.download.samples.template";
@@ -337,14 +337,14 @@ impl SoundManager {
                     self.samples.stop_preview(audio);
                 }
             }
-            SoundRequest::PlayTrax { ref song, start } => {
+            SoundRequest::PlayTrax { ticket, ref song, start } => {
                 if let Some(audio) = self.audio.as_mut() {
-                    self.music.play_trax(song, start, audio);
+                    self.music.play_trax(ticket, song, start, audio);
                 }
             }
-            SoundRequest::StopTrax => {
+            SoundRequest::StopTrax(ticket) => {
                 if let Some(audio) = self.audio.as_mut() {
-                    self.music.stop_trax(audio);
+                    self.music.stop_trax(ticket, audio);
                 }
             }
         }
@@ -399,7 +399,7 @@ impl SoundManager {
             match job {
                 Job::Generic(name) => self.generic.loaded(&name, pcm, self.volumes.generic, audio),
                 Job::Furni(id) => self.furni.sample_loaded(id, pcm.as_deref()),
-                Job::Trax(id) => self.music.sample_arrived(id, pcm),
+                Job::Trax(id) => self.music.sample_arrived(id, pcm, audio),
                 Job::Sample(id) => self.samples.loaded(id, pcm, active_room(ctx), self.clock, audio),
             }
         }
@@ -409,7 +409,7 @@ impl SoundManager {
                 Some(url) => {
                     loader.request(&Job::Trax(id), &url);
                 }
-                None => self.music.sample_arrived(id, None),
+                None => self.music.sample_arrived(id, None, audio),
             }
         }
     }

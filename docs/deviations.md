@@ -551,6 +551,19 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: the bubble of a label keeps its size.
 - **Reference**: it is scaled by 0.5.
 
+### A song that waits for the samples of another
+
+- **Here**: when its turn comes and its samples are already there, it plays.
+- **Reference**: it ends the load of a song that is not loading, which does nothing, so the song is not heard. It happens when a
+  song that waits shares its samples with the one that has just been loaded.
+- **Code**: `Music::load_next_song`.
+
+### A song with a sample that does not arrive
+
+- **Here**: the rest of its samples are not waited for.
+- **Reference**: they are, so another of them that fails later cuts the load of the song that comes after.
+- **Code**: `Music::abandon_loading`.
+
 ## Chat
 
 ### Translator

@@ -487,10 +487,11 @@ The sounds of the client and the music of the room.
 | `Sounds.volume(volume: Volume) -> u32` | How loud something is, from 0 to 100. `Volume::Music.percent()` does the same. |  |
 | `Sounds.set_volume(volume: Volume, percent: u32)` | Changes how loud something is while the plugin runs, from 0 to 100. `Volume::Music.set(50)` does the same. |  |
 | `Sounds.song() -> Option<Song>` | The song that plays in the room. |  |
-| `Sounds.play_trax(song: impl ToString, from: f32)` | Plays a song written as in a sound machine, from a second of it: `Sounds.play_trax("1:4,8:2:1,8", 0.0)`. Only the player hears it, over the music of the room, and it stops with the plugin.  Each channel is its number and its samples with how many bars of 2 seconds they take: `1:4,8;0,2`. Sample 0 is silence. |  |
+| `Sounds.play_trax(song: impl ToString, from: f32)` | Plays a song written as in a sound machine, from a second of it: `Sounds.play_trax("1:4,8:2:1,8", 0.0)`. Only the player hears it, over the music of the room, and it stops with the plugin or when another one plays its own.  Each channel is its number and its samples with how many bars of 2 seconds they take: `1:4,8;0,2`. Sample 0 is silence, and so is one that does not exist. It has up to four channels of 10 minutes: what is beyond is not heard. |  |
 | `Sounds.stop_trax()` | Stops the song of `play_trax`. |  |
-| `Sounds.trax_second() -> Option<f32>` | The second the song of `play_trax` is at. It is `None` while its samples arrive and when it is over. |  |
-| `Sounds.play_sample(sample: i32)` | Plays a sample of the sound machine once, by its number. Only the player hears it. The nine of the first pack go from 1 to 9. |  |
+| `Sounds.trax() -> Option<TraxState>` | How the song of `play_trax` goes. It is `None` when this plugin has not played any, or has stopped it. |  |
+| `Sounds.trax_packs() -> Vec<TraxPack>` | The packs of samples of the sound machine, in the order of the Wired that plays them. |  |
+| `Sounds.play_sample(sample: i32)` | Plays a sample of the sound machine once, by its number. Only the player hears it. Those of each pack are in `trax_packs`, and one that does not exist is not heard. |  |
 | `Sounds.sample_seconds(sample: i32) -> Option<f32>` | How many seconds a sample of the sound machine lasts. It is known once it has been played. |  |
 
 ## Storage

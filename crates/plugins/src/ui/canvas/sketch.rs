@@ -40,8 +40,18 @@ pub enum Shape {
     Badge(String),
     /// A picture of the client, by its name.
     ClientImage(String),
-    /// A part of a picture of the client, by its name: where it begins in the picture and its size.
-    ClientImagePart { name: String, from: Point, width: u32, height: u32 },
+    /// A part of a picture: where it begins in it and its size.
+    Part { of: Whole, from: Point, width: u32, height: u32 },
+}
+
+/// The picture a part is taken from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum Whole {
+    /// One of the plugin.
+    Image(Image),
+    /// One of the client, by its name.
+    ClientImage(String),
 }
 
 /// One thing of a canvas: what it is, where it is and how it looks.
@@ -199,17 +209,6 @@ impl Sketch {
         self.put(corner, Shape::ClientImage(name.to_string()))
     }
 
-    /// A part of a picture of the client that has several in one, by its corner above on the left. The part is where it begins in the
-    /// picture and its size: `draw.client_image_part("traxeditor_module_icons", ((19, 0), (19, 19)), (40, 25))`.
-    pub fn client_image_part(
-        &mut self,
-        name: impl ToString,
-        (from, (width, height)): (impl Into<Point>, (u32, u32)),
-        corner: impl Into<Point>,
-    ) -> Drawn<'_> {
-        self.put(corner, Shape::ClientImagePart { name: name.to_string(), from: from.into(), width, height })
-    }
-
     /// The icon of a furni by its name in the furni list, with its middle there.
     pub fn furni_icon(&mut self, name: impl ToString, middle: impl Into<Point>) -> Drawn<'_> {
         self.put(middle, Shape::FurniIcon(name.to_string()))
@@ -341,6 +340,20 @@ impl Drawn<'_> {
         if let Shape::Text { is_centred, .. } = &mut self.figure.shape {
             *is_centred = true;
         }
+        self
+    }
+
+    /// Only a part of it, for a picture that has several in one: where the part begins in the picture and its size. Its corner is then
+    /// in the point: `draw.image(image!("icons.png"), (40, 25)).part((16, 0), (16, 16))`. It works with those of `image` and
+    /// `client_image`.
+    pub fn part(self, from: impl Into<Point>, (width, height): (u32, u32)) -> Self {
+        let of = match &self.figure.shape {
+            Shape::Image(image) => Whole::Image(image.clone()),
+            Shape::ClientImage(name) => Whole::ClientImage(name.clone()),
+            Shape::Part { of, .. } => of.clone(),
+            _ => return self,
+        };
+        self.figure.shape = Shape::Part { of, from: from.into(), width, height };
         self
     }
 

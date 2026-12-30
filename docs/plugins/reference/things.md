@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [Whole](#whole) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -263,6 +263,7 @@ Something that has just been drawn in a canvas: how it looks and which one it is
 | `size(pixels: u32) -> Self` | With letters of this size, for a text. They are of 12 when nothing is said. |
 | `bold() -> Self` | In bold, for a text. |
 | `centred() -> Self` | With its middle in the point, and not its corner, for a text. |
+| `part(from: impl Into<Point>, (width, height): (u32, u32)) -> Self` | Only a part of it, for a picture that has several in one: where the part begins in the picture and its size. Its corner is then in the point: `draw.image(image!("icons.png"), (40, 25)).part((16, 0), (16, 16))`. It works with those of `image` and `client_image`. |
 | `facing(to: Direction) -> Self` | Where an avatar looks. |
 | `id(number: u32) -> Self` | Gives it a number, to know that it is this one that is touched. Several with the same number are one thing. |
 | `draggable() -> Self` | Lets the player drag it, with everything that has its number. The client moves it while it is dragged, and `touch.dropped()` says where it was left: it goes back if the plugin does not draw it there. |
@@ -1177,7 +1178,7 @@ What one thing of a canvas is.
 | `Avatar{ figure: String, facing: Direction, is_head: bool }` | An avatar or its head. |
 | `Badge(String)` | A badge, by its code. |
 | `ClientImage(String)` | A picture of the client, by its name. |
-| `ClientImagePart{ name: String, from: Point, width: u32, height: u32 }` | A part of a picture of the client, by its name: where it begins in the picture and its size. |
+| `Part{ of: Whole, from: Point, width: u32, height: u32 }` | A part of a picture: where it begins in it and its size. |
 
 ## ShopPage
 
@@ -1235,7 +1236,6 @@ Where the closure of `ui.canvas` draws. What is drawn later goes over what was b
 | `text(text: impl ToString, corner: impl Into<Point>) -> Drawn` | A text, by its corner above on the left. |
 | `image(image: Image, corner: impl Into<Point>) -> Drawn` | A picture of the plugin, by its corner above on the left: `draw.image(image!("tree.png"), (40, 25))`. |
 | `client_image(name: impl ToString, corner: impl Into<Point>) -> Drawn` | A picture of the client, by its corner above on the left, to draw something as the client does. Its name is the one it has as the `src` of a view: `draw.client_image("floor_editor_tile_base_png", (40, 25))`. |
-| `client_image_part(name: impl ToString, (from, (width, height)): (impl Into<Point>, (u32, u32)), corner: impl Into<Point>) -> Drawn` | A part of a picture of the client that has several in one, by its corner above on the left. The part is where it begins in the picture and its size: `draw.client_image_part("traxeditor_module_icons", ((19, 0), (19, 19)), (40, 25))`. |
 | `furni_icon(name: impl ToString, middle: impl Into<Point>) -> Drawn` | The icon of a furni by its name in the furni list, with its middle there. |
 | `furni(name: impl ToString, look: FurniLook, middle: impl Into<Point>) -> Drawn` | A furni by its name in the furni list, as it is in the room, with its middle there. |
 | `avatar(look: &Look, middle: impl Into<Point>) -> Drawn` | An avatar with this look, with its middle there. |
@@ -1422,6 +1422,29 @@ Something that somebody offers in a trade.
 | `id: i32` | Its number. |
 | `class: FurniClass` | What it is. |
 
+## TraxPack
+
+A pack of samples of the sound machine.
+
+| Field | What it is |
+|---|---|
+| `id: i32` | Its number. |
+| `name: String` | Its name in this hotel. |
+| `code: String` | The code of its furni, for `draw.furni_icon`. |
+| `color: Color` | Its colour, as in the Wired that plays samples. |
+| `samples: Vec<i32>` | Its nine samples, in order, by their number. |
+
+## TraxState
+
+How the song of `Sounds.play_trax` goes.
+
+| One of | What it is |
+|---|---|
+| `Loading` | It waits: for its samples, which are downloaded the first time, or for another sound that goes first. |
+| `Playing(f32)` | It is heard, and this is the second it is at. |
+| `Over` | It ended, there was nothing to hear, or another plugin plays its own. |
+| `Failed` | It cannot be heard: one of its samples did not arrive, or its text is too long. |
+
 ## User
 
 A user of the room, as they were when you asked.
@@ -1470,6 +1493,15 @@ It also has the methods of [InRoom](things.md#inroom) and [Painted](things.md#pa
 | `wired_value(name: &str) -> Option<i64>` | What one variable of the wired is worth for them, by its name, when the client knows it. |  |
 | `ask_wired_values()` | Asks the hotel for the values of the wired they have. They arrive at the event `wired_values`. |  |
 | `set_wired_value(variable: impl ToString, value: i32)` | Changes one of the values of the wired it has: `Wired.set_value` tells more. | [wired](permissions.md#wired) |
+
+## Whole
+
+The picture a part is taken from.
+
+| One of | What it is |
+|---|---|
+| `Image(Image)` | One of the plugin. |
+| `ClientImage(String)` | One of the client, by its name. |
 
 ## WiredOwner
 

@@ -498,8 +498,10 @@ fn the_song_of_a_plugin_ends_with_it() {
     bench.act();
     bench.with(|plugins, ctx| drop(plugins.forget(ctx, Path::new("evil.plugin"))));
     let sounds = bench.events();
-    let [Event::Sound(played), .., Event::Sound(stopped)] = sounds.as_slice() else { panic!("{sounds:?}") };
-    assert_eq!((played, stopped), (&SoundRequest::PlayTrax { song: "1:1,1".into(), start: 0.0 }, &SoundRequest::StopTrax));
+    let [.., Event::Sound(SoundRequest::PlayTrax { ticket, song, .. }), Event::Sound(stopped)] = sounds.as_slice() else {
+        panic!("{sounds:?}")
+    };
+    assert_eq!((&**song, stopped), ("1:1,1", &SoundRequest::StopTrax(*ticket)));
 }
 
 #[test]

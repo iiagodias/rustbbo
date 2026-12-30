@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::color::Color;
+
 choices! {
     /// A sound of the client.
     Sound {
@@ -100,6 +102,34 @@ pub struct Song {
     pub author: String,
 }
 
+/// How the song of `Sounds.play_trax` goes.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum TraxState {
+    /// It waits: for its samples, which are downloaded the first time, or for another sound that goes first.
+    Loading,
+    /// It is heard, and this is the second it is at.
+    Playing(f32),
+    /// It ended, there was nothing to hear, or another plugin plays its own.
+    Over,
+    /// It cannot be heard: one of its samples did not arrive, or its text is too long.
+    Failed,
+}
+
+/// A pack of samples of the sound machine.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TraxPack {
+    /// Its number.
+    pub id: i32,
+    /// Its name in this hotel.
+    pub name: String,
+    /// The code of its furni, for `draw.furni_icon`.
+    pub code: String,
+    /// Its colour, as in the Wired that plays samples.
+    pub color: Color,
+    /// Its nine samples, in order, by their number.
+    pub samples: Vec<i32>,
+}
+
 /// The sounds of the client and the music of the room.
 #[plugin_macros::calls(Sounds)]
 pub trait SoundsHost {
@@ -121,19 +151,24 @@ pub trait SoundsHost {
     fn song(&mut self) -> Option<Song>;
 
     /// Plays a song written as in a sound machine, from a second of it: `Sounds.play_trax("1:4,8:2:1,8", 0.0)`. Only the player
-    /// hears it, over the music of the room, and it stops with the plugin.
+    /// hears it, over the music of the room, and it stops with the plugin or when another one plays its own.
     ///
-    /// Each channel is its number and its samples with how many bars of 2 seconds they take: `1:4,8;0,2`. Sample 0 is silence.
+    /// Each channel is its number and its samples with how many bars of 2 seconds they take: `1:4,8;0,2`. Sample 0 is silence, and so
+    /// is one that does not exist. It has up to four channels of 10 minutes: what is beyond is not heard.
     fn play_trax(&mut self, song: &str, from: f32);
 
     /// Stops the song of `play_trax`.
     #[while_drawing]
     fn stop_trax(&mut self);
 
-    /// The second the song of `play_trax` is at. It is `None` while its samples arrive and when it is over.
-    fn trax_second(&mut self) -> Option<f32>;
+    /// How the song of `play_trax` goes. It is `None` when this plugin has not played any, or has stopped it.
+    fn trax(&mut self) -> Option<TraxState>;
 
-    /// Plays a sample of the sound machine once, by its number. Only the player hears it. The nine of the first pack go from 1 to 9.
+    /// The packs of samples of the sound machine, in the order of the Wired that plays them.
+    fn trax_packs(&mut self) -> Vec<TraxPack>;
+
+    /// Plays a sample of the sound machine once, by its number. Only the player hears it. Those of each pack
+    /// are in `trax_packs`, and one that does not exist is not heard.
     fn play_sample(&mut self, sample: i32);
 
     /// How many seconds a sample of the sound machine lasts. It is known once it has been played.

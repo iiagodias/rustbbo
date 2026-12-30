@@ -20,7 +20,7 @@ use std::rc::Rc;
 use self::canvas::Shelf;
 #[doc(hidden)]
 pub use self::canvas::Layer;
-pub use self::canvas::{Canvas, CanvasLook, CanvasTouch, Drawn, Figure, Gesture, Point, Shape, Sight, Sketch};
+pub use self::canvas::{Canvas, CanvasLook, CanvasTouch, Drawn, Figure, Gesture, Point, Shape, Sight, Sketch, Whole};
 #[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
 pub use self::canvas::{Grip, figure_at};

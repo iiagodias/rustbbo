@@ -62,6 +62,10 @@ impl TraxSamples {
         before != self.loading.len()
     }
 
+    pub fn forget(&mut self, ids: &[i32]) {
+        self.loading.retain(|id| !ids.contains(id));
+    }
+
     fn process(&mut self, id: i32, pcm: &Pcm) {
         if !self.loading.contains(&id) {
             return;

@@ -43,7 +43,7 @@ pub mod sources;
 pub mod style;
 mod surfaces;
 mod texts;
-mod trax;
+pub mod trax;
 mod value;
 pub mod variable_fx;
 pub mod variables;

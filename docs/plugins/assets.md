@@ -38,12 +38,25 @@ Sounds.play_trax("1:1,4;0,2;5,2:2:10,8", 0.0);
 ```
 
 A song has its channels one after another, each one with its number and its samples: `1:1,4;0,2` is the channel 1 with the
-sample 1 during 4 bars and then 2 bars of silence. A bar lasts 2 seconds. Each pack has nine samples: those of the pack 1 go
-from 1 to 9, those of the pack 2 from 10 to 18.
+sample 1 during 4 bars and then 2 bars of silence. A bar lasts 2 seconds. It has up to four channels of 10 minutes, and a sample
+that does not exist is silence.
 
-The samples are downloaded the first time, so it does not begin at once: `Sounds.trax_second()` says where it is, and nothing
-until then. `Sounds.play_sample(1)` lets the player hear one alone. `Sounds.stop_trax()` stops the song, and so does the end of
-your plugin.
+The samples are downloaded the first time, so it does not begin at once. `Sounds.trax()` says how it goes:
+
+```rust
+match Sounds.trax() {
+    Some(TraxState::Loading) => ui.text("Loading the sounds…"),
+    Some(TraxState::Playing(second)) => ui.text(format!("{second:.0} s")),
+    Some(TraxState::Failed) => ui.text("It could not be loaded"),
+    Some(TraxState::Over) | None => ui.text("Nothing plays"),
+};
+```
+
+Each plugin is only told of its own song. When another one plays, that of before is over. `Sounds.stop_trax()` stops yours, and so
+does the end of your plugin.
+
+`Sounds.trax_packs()` gives every pack with its name, its colour, its nine samples and the code of its furni, and
+`Sounds.play_sample(pack.samples[0])` lets the player hear one alone.
 
 ## Languages
 

@@ -31,9 +31,7 @@ fn middle_of(figure: &Figure) -> Point {
     let half = |(width, height): (i32, i32)| Point { x: width / 2, y: height / 2 };
     match &figure.shape {
         Shape::Path { points, .. } => figure.at + points.get(points.len() / 2).copied().unwrap_or_default(),
-        Shape::Rect { width, height, .. } | Shape::ClientImagePart { width, height, .. } => {
-            figure.at + half((*width as i32, *height as i32))
-        }
+        Shape::Rect { width, height, .. } | Shape::Part { width, height, .. } => figure.at + half((*width as i32, *height as i32)),
         Shape::Line { to, .. } => Point { x: i32::midpoint(figure.at.x, to.x), y: i32::midpoint(figure.at.y, to.y) },
         Shape::Polygon(corners) => {
             let count = corners.len().max(1) as i32;

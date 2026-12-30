@@ -2,7 +2,7 @@ use plugins::limits::{
     LARGEST_LETTERS, MOST_CORNERS, MOST_FIGURES, MOST_LETTERS_TOGETHER, MOST_MODELS, MOST_POINTS, MOST_POINTS_TOGETHER, MOST_WRITTEN,
 };
 use plugins::phrases::Phrases;
-use plugins::ui::{Figure, Layer, Point, Shape};
+use plugins::ui::{Figure, Layer, Point, Shape, Whole};
 
 use crate::modules::client_plugins::window::tidy::shorten;
 
@@ -53,8 +53,10 @@ fn tidy(figure: &mut Figure) {
             *size = (*size).clamp(1, LARGEST_LETTERS);
         }
         Shape::FurniIcon(text) | Shape::Furni(text, _) | Shape::Badge(text) | Shape::ClientImage(text) => shorten(text, LONGEST_TEXT),
-        Shape::ClientImagePart { name, width, height, .. } => {
-            shorten(name, LONGEST_TEXT);
+        Shape::Part { of, width, height, .. } => {
+            if let Whole::ClientImage(name) = of {
+                shorten(name, LONGEST_TEXT);
+            }
             (*width, *height) = ((*width).min(LARGEST), (*height).min(LARGEST));
         }
         Shape::Avatar { figure, .. } => shorten(figure, LONGEST_TEXT),

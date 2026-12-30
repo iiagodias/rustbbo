@@ -1,9 +1,12 @@
-use plugins::api::{Song, Sound, SoundsHost, Volume};
+use plugins::api::{Song, Sound, SoundsHost, TraxPack, TraxState, Volume};
+use plugins::color::Color;
 use plugins::events::EventKind;
+use sound::trax::packs;
 
 use super::{Desk, Wish};
 use crate::host::Event;
-use crate::modules::game_sound::{Cue, SoundRequest, SoundStatus, VolumeKind};
+use crate::modules::game_sound::{Cue, SoundRequest, SoundStatus, TraxProgress, VolumeKind};
+use crate::modules::game_wired::trax::{SoundPack, class, color_of, sound_packs};
 
 const LOUDEST: f32 = 100.0;
 
@@ -110,12 +113,31 @@ impl SoundsHost for Desk<'_, '_> {
         self.kept.loans.stop_trax(self.ctx);
     }
 
-    fn trax_second(&mut self) -> Option<f32> {
-        self.ctx.state.sound.trax.map(|trax| trax.second() as f32)
+    fn trax(&mut self) -> Option<TraxState> {
+        Some(match self.kept.loans.trax(&self.ctx.state.sound)? {
+            TraxProgress::Loading => TraxState::Loading,
+            TraxProgress::Playing(play) => TraxState::Playing(play.second() as f32),
+            TraxProgress::Over => TraxState::Over,
+            TraxProgress::Failed => TraxState::Failed,
+        })
+    }
+
+    fn trax_packs(&mut self) -> Vec<TraxPack> {
+        let Some(boot) = self.ctx.state.boot.as_ref() else { return Vec::new() };
+        let pack = |pack: &SoundPack| TraxPack {
+            id: pack.id,
+            name: pack.name.localized(&|key: &str| boot.gamedata.texts.get(key)),
+            code: class(pack.id),
+            color: Color::of(color_of(pack.id)),
+            samples: (1..=packs::SAMPLES_PER_PACK).map(|index| packs::sample(pack.id, index)).collect(),
+        };
+        sound_packs(&boot.gamedata.furnidata, &boot.content.products).iter().map(pack).collect()
     }
 
     fn play_sample(&mut self, sample: i32) {
-        self.ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample)));
+        if packs::is_sample(sample) {
+            self.ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample)));
+        }
     }
 
     fn sample_seconds(&mut self, sample: i32) -> Option<f32> {

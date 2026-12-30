@@ -41,6 +41,10 @@ pub fn class(pack: i32) -> String {
     format!("{CLASS_PREFIX}{pack}")
 }
 
+pub fn color_of(pack: i32) -> u32 {
+    packs::packs().iter().position(|&p| p == pack).map_or(UNKNOWN_COLOR, |i| COLORS[i])
+}
+
 pub fn sound_packs(furnidata: &Furnidata, products: &Products) -> Arc<[SoundPack]> {
     let names: AHashMap<i32, &str> = furnidata
         .types()
@@ -71,7 +75,7 @@ impl SamplePad {
     }
 
     fn base_color(self) -> u32 {
-        packs::packs().iter().position(|&p| p == self.pack).map_or(UNKNOWN_COLOR, |i| COLORS[i])
+        color_of(self.pack)
     }
 
     fn colors(self) -> (u32, u32) {

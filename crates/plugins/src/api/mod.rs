@@ -77,7 +77,7 @@ pub use self::room::{Room, RoomHost, Vote};
 pub use self::scenery::{Scenery, SceneryHost};
 pub use self::shop::{Shop, ShopHost};
 pub use self::snow_war::{SnowWar, SnowWarHost, SnowWarMatch, SnowWarStage};
-pub use self::sounds::{Song, Sound, Sounds, SoundsHost, Volume};
+pub use self::sounds::{Song, Sound, Sounds, SoundsHost, TraxPack, TraxState, Volume};
 pub use self::storage::{Storage, StorageHost};
 pub use self::theme::{Theme, ThemeHost};
 pub use self::trade::{Trade, TradeHost};

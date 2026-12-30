@@ -25,7 +25,7 @@ pub use self::point::Point;
 pub(super) use self::shelf::Shelf;
 pub use self::sight::Sight;
 use self::sketch::Kept;
-pub use self::sketch::{Drawn, Figure, Shape, Sketch};
+pub use self::sketch::{Drawn, Figure, Shape, Sketch, Whole};
 use super::widget::Change;
 use crate::room::Held;
 

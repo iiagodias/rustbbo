@@ -70,6 +70,16 @@ impl TraxData {
         Self { channels, meta }
     }
 
+    pub fn write(&self) -> String {
+        let channel = |channel: &Channel| {
+            let items: Vec<String> = channel.items.iter().map(|item| format!("{},{}", item.id, item.length)).collect();
+            format!("{}:{}", channel.id, items.join(";"))
+        };
+        let meta: Vec<String> = self.meta.iter().map(|(key, value)| format!("{key},{value}")).collect();
+        let parts = self.channels.iter().filter(|channel| !channel.items.is_empty()).map(channel);
+        parts.chain((!meta.is_empty()).then(|| meta.join(";"))).collect::<Vec<_>>().join(":")
+    }
+
     pub fn sample_ids(&self) -> Vec<i32> {
         let mut ids = Vec::new();
         for item in self.channels.iter().flat_map(|c| &c.items) {
