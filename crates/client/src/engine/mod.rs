@@ -19,7 +19,7 @@ use platform::notice::{Failure, failed};
 use platform::socket::{NetEvent, Transport};
 use proto::crypto::OsRandom;
 use proto::session::{Incoming, Notice, Session};
-use render::{ClothVolume, DrawList, Renderer, Timing};
+use render::{AvatarVolume, DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
@@ -532,9 +532,9 @@ impl Engine {
         (self.state.screen.width, self.state.screen.height) = zoom.shrink(size);
         self.state.screen.white = renderer.white();
         self.state.text.white = renderer.white();
-        let cloth_volume = if self.state.is_on(Switch::ClothVolume) { ClothVolume::On } else { ClothVolume::Off };
-        renderer.shape_clothes(cloth_volume);
-        if std::mem::replace(&mut self.state.compositions.cloth_volume, cloth_volume) != cloth_volume {
+        let avatar_volume = if self.state.is_on(Switch::AvatarVolume) { AvatarVolume::On } else { AvatarVolume::Off };
+        renderer.shape_avatars(avatar_volume);
+        if std::mem::replace(&mut self.state.compositions.avatar_volume, avatar_volume) != avatar_volume {
             self.forget_drawings(renderer);
         }
         let start = Instant::now();

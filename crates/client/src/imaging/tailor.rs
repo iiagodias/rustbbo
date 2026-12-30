@@ -2,7 +2,7 @@ use avatar::kind;
 use avatar::kind::PartKind;
 use render::Garment;
 
-const CLOTHES: [PartKind; 13] = [
+const SHAPED: [PartKind; 24] = [
     kind!("ch"),
     kind!("cc"),
     kind!("cp"),
@@ -16,10 +16,29 @@ const CLOTHES: [PartKind; 13] = [
     kind!("wa"),
     kind!("ha"),
     kind!("he"),
+    kind!("ea"),
+    kind!("fa"),
+    kind!("hr"),
+    kind!("hrb"),
+    kind!("hd"),
+    kind!("fc"),
+    kind!("ey"),
+    kind!("bd"),
+    kind!("bds"),
+    kind!("lh"),
+    kind!("rh"),
 ];
 
 fn garment(kind: PartKind) -> PartKind {
-    if kind == kind!("cp") { kind!("ch") } else { kind }
+    if kind == kind!("cp") {
+        kind!("ch")
+    } else if kind == kind!("hrb") {
+        kind!("hr")
+    } else if kind == kind!("fc") || kind == kind!("ey") {
+        kind!("hd")
+    } else {
+        kind
+    }
 }
 
 #[derive(Default)]
@@ -34,7 +53,7 @@ impl Tailor {
         if self.last.replace(worn) != Some(worn) {
             self.order = self.order.saturating_add(1);
         }
-        Garment { order: self.order, is_cloth: CLOTHES.contains(&kind) }
+        Garment { order: self.order, is_shaped: SHAPED.contains(&kind) }
     }
 }
 
@@ -43,11 +62,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_print_belongs_to_its_shirt_and_only_clothes_are_cloth() {
+    fn the_print_belongs_to_its_shirt_the_eyes_to_the_head_and_only_what_is_held_stays_flat() {
         let mut tailor = Tailor::default();
-        let worn = [kind!("bd"), kind!("ch"), kind!("cp"), kind!("ch"), kind!("hd"), kind!("ha")].map(|kind| tailor.next(kind));
-        let cloth = |order| Garment { order, is_cloth: true };
-        let skin = |order| Garment { order, is_cloth: false };
-        assert_eq!(worn, [skin(1), cloth(2), cloth(2), cloth(2), skin(3), cloth(4)]);
+        let worn = [kind!("bd"), kind!("ch"), kind!("cp"), kind!("hd"), kind!("ey"), kind!("hr"), kind!("hrb"), kind!("ri")]
+            .map(|kind| tailor.next(kind));
+        let shaped = |order| Garment { order, is_shaped: true };
+        let held = Garment { order: 5, is_shaped: false };
+        assert_eq!(worn, [shaped(1), shaped(2), shaped(2), shaped(3), shaped(3), shaped(4), shaped(4), held]);
     }
 }

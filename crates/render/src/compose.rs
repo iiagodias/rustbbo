@@ -31,7 +31,7 @@ fn edge_weight(size: f64) -> f64 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ClothVolume {
+pub enum AvatarVolume {
     #[default]
     Off,
     On,
@@ -91,7 +91,7 @@ pub(crate) struct Compositor {
     half: wgpu::RenderPipeline,
     mask: wgpu::RenderPipeline,
     volume: wgpu::RenderPipeline,
-    pub(crate) cloth_volume: ClothVolume,
+    pub(crate) avatar_volume: AvatarVolume,
     layout: wgpu::BindGroupLayout,
     uniforms: wgpu::Buffer,
     stride: u64,
@@ -227,7 +227,7 @@ impl Compositor {
             half,
             mask,
             volume,
-            cloth_volume: ClothVolume::default(),
+            avatar_volume: AvatarVolume::default(),
             layout,
             uniforms,
             stride,
@@ -355,11 +355,11 @@ impl Compositor {
         }
         let sprites = self.staging.len() as u32;
         let can_have_volume = matches!(job.kind, ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_));
-        let has_volume = self.cloth_volume == ClothVolume::On && can_have_volume && job.quads.iter().any(|q| q.garment.is_cloth);
+        let has_volume = self.avatar_volume == AvatarVolume::On && can_have_volume && job.quads.iter().any(|q| q.garment.is_shaped);
         if has_volume {
             for q in job.quads {
-                let cloth = if q.garment.is_cloth { 0xFF00 } else { 0 };
-                let label = q.tint(0, 255).brighten(u32::from(q.garment.order) << 16 | cloth);
+                let shaped = if q.garment.is_shaped { 0xFF00 } else { 0 };
+                let label = q.tint(0, 255).brighten(u32::from(q.garment.order) << 16 | shaped);
                 let Some(instance) = atlas.instance(&label, 0) else { continue };
                 self.staging.push(instance);
                 self.darkening.push(false);

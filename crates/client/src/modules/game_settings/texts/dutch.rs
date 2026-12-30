@@ -41,7 +41,7 @@ pub const TEXTS: Texts = Texts {
     room_lights: entry("Licht in kamers", "Lampen, kaarsen en neon verlichten de kamer"),
     room_light_modes: ["Uit", "Zacht", "Nacht"],
     light_strength: entry("Sterkte van het licht", "Hoeveel licht de lampen geven"),
-    cloth_volume: entry("Kleding met reliëf", "Zachte schaduwen op de kleding van iedereen"),
+    avatar_volume: entry("Avatars met reliëf", "Zachte schaduwen op alle avatars"),
     windowed: "Venster",
     fullscreen: "Volledig scherm",
     monitor: "Monitor",

@@ -2,7 +2,7 @@ use std::hash::{Hash, Hasher};
 
 use ahash::{AHashMap, AHashSet, AHasher};
 use platform::clock::{Duration, Instant};
-use render::{Blend, Clip, ClothVolume, ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer, TexRect};
+use render::{AvatarVolume, Blend, Clip, ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer, TexRect};
 
 use crate::wired::effects::EffectTarget;
 
@@ -72,7 +72,7 @@ pub struct Compositions {
     quads: Vec<Quad>,
     resolved: Vec<Option<TexRect>>,
     baked: u64,
-    pub cloth_volume: ClothVolume,
+    pub avatar_volume: AvatarVolume,
     undressed: Vec<Quad>,
     outfit: Vec<Quad>,
 }
@@ -233,7 +233,7 @@ impl Compositions {
     }
 
     pub fn dress(&mut self, quads: &mut Vec<Quad>) {
-        if self.cloth_volume == ClothVolume::Off || !quads.iter().any(|q| q.garment.is_cloth) {
+        if self.avatar_volume == AvatarVolume::Off || !quads.iter().any(|q| q.garment.is_shaped) {
             return;
         }
         let mut undressed = std::mem::take(&mut self.undressed);
@@ -249,7 +249,7 @@ impl Compositions {
     }
 
     fn dressed(&mut self, run: &[Quad]) -> Option<Quad> {
-        let first = run.first().filter(|_| run.iter().any(|q| q.garment.is_cloth))?;
+        let first = run.first().filter(|_| run.iter().any(|q| q.garment.is_shaped))?;
         let mut outfit = std::mem::take(&mut self.outfit);
         let quad = lay_out(run, &mut outfit).map(|Outfit { origin, size, scale }| {
             let key = ImageKey(signature(size, &ComposeKind::Image, &outfit));
@@ -544,21 +544,21 @@ mod tests {
         assert!(!c.hold(image));
     }
 
-    fn worn(x: f32, order: u8, is_cloth: bool) -> Quad {
-        quad(x).garment(Garment { order, is_cloth })
+    fn worn(x: f32, order: u8, is_shaped: bool) -> Quad {
+        quad(x).garment(Garment { order, is_shaped })
     }
 
-    fn dressed(volume: ClothVolume, quads: &[Quad]) -> Vec<Quad> {
+    fn dressed(volume: AvatarVolume, quads: &[Quad]) -> Vec<Quad> {
         let mut quads = quads.to_vec();
-        Compositions { cloth_volume: volume, ..Compositions::default() }.dress(&mut quads);
+        Compositions { avatar_volume: volume, ..Compositions::default() }.dress(&mut quads);
         quads
     }
 
     #[test]
     fn only_the_quads_of_a_dressed_avatar_become_one_image() {
         let quads = [quad(0.0), worn(10.0, 1, false), worn(12.0, 2, true), quad(30.0), worn(40.0, 1, false)];
-        assert_eq!(dressed(ClothVolume::Off, &quads).len(), 5);
-        let shown = dressed(ClothVolume::On, &quads);
+        assert_eq!(dressed(AvatarVolume::Off, &quads).len(), 5);
+        let shown = dressed(AvatarVolume::On, &quads);
         let pending: Vec<bool> = shown.iter().map(|q| q.tex.page == PENDING_PAGE).collect();
         assert_eq!(pending, [false, true, false, false]);
         assert_eq!((shown[1].origin, shown[1].axis_x, shown[1].axis_y), ([10.0, 0.0], [6.0, 0.0], [0.0, 4.0]));
@@ -568,7 +568,7 @@ mod tests {
     fn a_dressed_avatar_keeps_its_clip_its_opacity_and_its_size() {
         let clip = Clip::Rect { x: 8.0, y: 0.0, w: 20.0, h: 20.0 };
         let looks = |q: Quad| q.scaled(8.0, 8.0).clip(clip).opacity(0.5);
-        let shown = dressed(ClothVolume::On, &[looks(worn(10.0, 1, false)), looks(worn(14.0, 2, true))]);
+        let shown = dressed(AvatarVolume::On, &[looks(worn(10.0, 1, false)), looks(worn(14.0, 2, true))]);
         assert_eq!(shown.len(), 1);
         assert_eq!((shown[0].tex.w, shown[0].tex.h, shown[0].axis_x), (6, 4, [12.0, 0.0]));
         assert_eq!((shown[0].clip, shown[0].opacity), (clip, 0.5));
@@ -577,8 +577,8 @@ mod tests {
     #[test]
     fn two_avatars_in_a_row_are_two_images_and_one_off_the_grid_stays_as_it_is() {
         let pair = [worn(0.0, 1, false), worn(0.0, 2, true), worn(50.0, 1, false), worn(50.0, 2, true)];
-        assert_eq!(dressed(ClothVolume::On, &pair).len(), 2);
+        assert_eq!(dressed(AvatarVolume::On, &pair).len(), 2);
         let loose = [worn(0.0, 1, false), worn(0.5, 2, true)];
-        assert_eq!(dressed(ClothVolume::On, &loose).iter().filter(|q| q.tex.page == PENDING_PAGE).count(), 0);
+        assert_eq!(dressed(AvatarVolume::On, &loose).iter().filter(|q| q.tex.page == PENDING_PAGE).count(), 0);
     }
 }

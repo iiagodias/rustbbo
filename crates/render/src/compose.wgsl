@@ -83,7 +83,7 @@ const LIGHT: vec3<f32> = vec3(-0.5, -0.4, 0.77);
 
 struct Garment {
     order: f32,
-    is_cloth: bool,
+    is_shaped: bool,
 };
 
 fn garment(p: vec2<i32>) -> Garment {
@@ -114,7 +114,7 @@ fn fs_volume(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let p = vec2<i32>(floor(pos.xy));
     let plain = load(source, p);
     let own = garment(p);
-    if (!own.is_cloth || plain.a <= 0.0) {
+    if (!own.is_shaped || plain.a <= 0.0) {
         return plain;
     }
     let across = slope(p, vec2(1, 0), own.order) * 0.85;
@@ -132,5 +132,6 @@ fn fs_volume(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
     }
     let shade = max(1.0 + light - shadow * 0.32, 0.0);
-    return vec4(min(plain.rgb * shade, vec3(plain.a)), plain.a);
+    let brightest = max(max(plain.r, plain.g), max(plain.b, 0.001));
+    return vec4(plain.rgb * min(shade, plain.a / brightest), plain.a);
 }

@@ -33,7 +33,7 @@ pub use atlas::premultiply;
 pub use canvas::Redraw;
 pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
-pub use compose::{ClothVolume, ComposeKind, Composite, GlowFilter, OuterGlow};
+pub use compose::{AvatarVolume, ComposeKind, Composite, GlowFilter, OuterGlow};
 pub use device::{Hardware, Lights, device_request, instance_request, least_limits, settled};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
@@ -128,8 +128,8 @@ impl Renderer {
         self.compositor.run(&self.device, &self.queue, &mut self.atlas, job)
     }
 
-    pub fn shape_clothes(&mut self, volume: ClothVolume) {
-        self.compositor.cloth_volume = volume;
+    pub fn shape_avatars(&mut self, volume: AvatarVolume) {
+        self.compositor.avatar_volume = volume;
     }
 
     pub fn free(&mut self, region: Region) {

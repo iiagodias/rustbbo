@@ -17,7 +17,7 @@ pub enum Blend {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Garment {
     pub order: u8,
-    pub is_cloth: bool,
+    pub is_shaped: bool,
 }
 
 #[derive(Debug, Clone, Copy)]

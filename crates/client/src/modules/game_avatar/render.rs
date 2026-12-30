@@ -3,7 +3,7 @@ use avatar::effects::{AvatarTint, Effects};
 use avatar::figure::FigureEntry;
 use proto::messages::UnitKind;
 use render::filter::MAX_AFTER;
-use render::{Blend, ClothVolume, ColorMatrix, ComposeKind, Filter, Quad};
+use render::{AvatarVolume, Blend, ColorMatrix, ComposeKind, Filter, Quad};
 use room::wired_effect::Look as WiredLook;
 use ui::skin::Rect;
 
@@ -170,7 +170,7 @@ impl AvatarPainter<'_> {
             None => filter,
         };
         let opacity = self.wired.alpha_multiplier * if look.is_veiled { PLACEHOLDER_ALPHA } else { 1.0 };
-        let has_volume = self.compositions.cloth_volume == ClothVolume::On && look.parts.iter().any(|part| part.garment.is_cloth);
+        let has_volume = self.compositions.avatar_volume == AvatarVolume::On && look.parts.iter().any(|part| part.garment.is_shaped);
         let composed = opacity != 1.0 || filter.is_some() || has_volume;
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();
